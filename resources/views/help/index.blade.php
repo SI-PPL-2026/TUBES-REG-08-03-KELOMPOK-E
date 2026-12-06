@@ -12,7 +12,7 @@
 
     <div class="panel help-card">
         <h2>Ada yang bisa kami bantu?</h2>
-        <p>Cari panduan untuk pengelolaan jenis barang dan pencatatan transaksi Sprint 01.</p>
+        <p>Cari panduan untuk pengelolaan barang, pencatatan transaksi, dan rekapitulasi bulanan.</p>
         <label class="sr-only" for="help-search-input">Cari di pusat bantuan</label>
         <div class="help-search">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
@@ -25,6 +25,7 @@
             <a class="help-quick-link" href="{{ route('incoming-transactions.create') }}">Barang masuk<span>Catat setoran baru</span></a>
             <a class="help-quick-link" href="{{ route('transactions.create') }}">Barang keluar<span>Catat nota penjualan</span></a>
             <a class="help-quick-link" href="{{ route('waste-types.index') }}">Data barang<span>Jenis, harga, dan potongan</span></a>
+            <a class="help-quick-link" href="{{ route('reports.index') }}">Laporan<span>Rekap bulanan per jenis barang</span></a>
         </div>
 
         <h2 class="help-section-heading">Panduan dan pertanyaan umum</h2>
@@ -48,6 +49,10 @@
             <details data-help-item>
                 <summary>Apakah perubahan harga mengubah transaksi lama?</summary>
                 <p>Tidak. Harga, potongan, dan nama barang yang tersimpan pada transaksi merupakan nilai historis dan tidak berubah saat master data diperbarui.</p>
+            </details>
+            <details data-help-item>
+                <summary>Bagaimana memfilter laporan bulanan?</summary>
+                <p>Buka Laporan dan rekapitulasi, pilih bulan dan jenis barang, lalu terapkan filter. Ringkasan dan tabel akan menampilkan penjualan barang keluar sesuai pilihan.</p>
             </details>
             <details data-help-item>
                 <summary>Bagaimana mengoreksi transaksi barang keluar?</summary>

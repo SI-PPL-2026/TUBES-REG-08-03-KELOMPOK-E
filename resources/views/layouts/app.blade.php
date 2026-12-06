@@ -27,6 +27,9 @@
                 <a class="nav-link {{ request()->routeIs('waste-types.*') ? 'active' : '' }}" href="{{ route('waste-types.index') }}">
                     <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v8.5M8 5.2l8 4.5"/></svg></span> Pengelolaan data barang
                 </a>
+                <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+                    <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/></svg></span> Laporan dan rekapitulasi
+                </a>
             </nav>
             <div class="sidebar-note">
                 <strong>Langkah kecil,<br> dampak besar.</strong>
@@ -82,7 +85,7 @@
             @else
                 <header class="topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
-                    <div class="topbar-title">Pencatatan barang</div>
+                    <div class="topbar-title">{{ request()->routeIs('reports.*') ? 'Laporan dan Rekapitulasi' : 'Pencatatan barang' }}</div>
                     <div class="topbar-date">{{ now()->translatedFormat('d F Y') }}</div>
                 </header>
             @endif

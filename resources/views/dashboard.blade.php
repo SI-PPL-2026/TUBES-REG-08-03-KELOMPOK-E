@@ -28,7 +28,7 @@
     </section>
     <small class="dashboard-summary-status" data-dashboard-summary-status role="status" aria-live="polite"></small>
 
-    <section class="dashboard-content-grid" aria-label="Fitur Sprint 01">
+    <section class="dashboard-content-grid dashboard-feature-grid" aria-label="Fitur utama">
         <a class="panel help-quick-link" href="{{ route('incoming-transactions.index') }}">
             Pencatatan barang masuk
             <span>Catat, ubah, atau hapus setoran secara opsional.</span>
@@ -40,6 +40,10 @@
         <a class="panel help-quick-link" href="{{ route('waste-types.index') }}">
             Pengelolaan data barang
             <span>Atur jenis barang, harga acuan, dan potongan default.</span>
+        </a>
+        <a class="panel help-quick-link" href="{{ route('reports.index') }}">
+            Laporan dan rekapitulasi
+            <span>Filter penjualan bulanan berdasarkan jenis barang.</span>
         </a>
     </section>
 @endsection

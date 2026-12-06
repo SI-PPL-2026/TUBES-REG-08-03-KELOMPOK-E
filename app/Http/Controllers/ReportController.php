@@ -18,17 +18,16 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
+        $request->merge([
+            'direction' => 'out',
+            'grouping' => 'monthly',
+            'tab' => 'types',
+        ]);
         $report = $this->report($request);
-        $transactions = $this->transactionQuery($report['filters'], $report['start'], $report['end']);
 
         return view('reports.index', [
             ...$report,
             'types' => WasteType::withTrashed()->orderBy('name')->get(['id', 'name']),
-            'transactions' => $transactions
-                ->orderByDesc('transaction_date')
-                ->orderByDesc('id')
-                ->paginate(25)
-                ->withQueryString(),
         ]);
     }
 

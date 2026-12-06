@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\InboundTransactionController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\WasteTransactionController;
 use App\Http\Controllers\WasteTypeController;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => redirect()->route('dashboard'));
 Route::get('/dashboard', DashboardController::class)->name('dashboard');
 Route::get('/dashboard/ringkasan', [DashboardController::class, 'summary'])->name('dashboard.summary');
+Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
 Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');
 Route::get('/pusat-bantuan', [HelpController::class, 'index'])->name('help.index');
 

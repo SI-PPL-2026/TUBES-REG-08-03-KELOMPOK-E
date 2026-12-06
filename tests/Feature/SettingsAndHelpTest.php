@@ -9,7 +9,7 @@ class SettingsAndHelpTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_help_center_is_available_without_login_and_covers_sprint_one_workflows(): void
+    public function test_help_center_is_available_without_login_and_covers_current_workflows(): void
     {
         $this->get(route('help.index'))
             ->assertOk()
@@ -18,8 +18,9 @@ class SettingsAndHelpTest extends TestCase
             ->assertSee('Bagaimana mencatat beberapa item dalam satu nota?')
             ->assertSee('Grand total menjumlahkan seluruh subtotal nota.')
             ->assertSee('Bagaimana mengoreksi transaksi barang keluar?')
+            ->assertSee('Bagaimana memfilter laporan bulanan?')
             ->assertSee(route('waste-types.index'))
-            ->assertDontSee('laporan dan rekapitulasi');
+            ->assertSee(route('reports.index'));
     }
 
     public function test_settings_page_shows_general_application_information_without_account_management(): void
@@ -32,7 +33,7 @@ class SettingsAndHelpTest extends TestCase
             ->assertDontSee('Manajemen Pengguna');
     }
 
-    public function test_shared_layout_uses_generic_branding_and_only_sprint_one_primary_navigation(): void
+    public function test_shared_layout_uses_generic_branding_and_exposes_active_features(): void
     {
         $this->get(route('dashboard'))
             ->assertOk()
@@ -41,7 +42,8 @@ class SettingsAndHelpTest extends TestCase
             ->assertSee('MHS TUP')
             ->assertDontSee('KSM Kedung Randu')
             ->assertDontSee('Administrator')
-            ->assertDontSee('Laporan dan rekapitulasi')
+            ->assertSee(route('reports.index'))
+            ->assertSee('Laporan dan rekapitulasi')
             ->assertDontSee('Manajemen Pengguna');
     }
 }
