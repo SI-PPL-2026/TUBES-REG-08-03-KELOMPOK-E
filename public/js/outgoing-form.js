@@ -7,8 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const addButton = form.querySelector('[data-add-outgoing-item]');
     const dateInput = form.querySelector('[data-outgoing-date]');
     const status = form.querySelector('[data-outgoing-status]');
-    const moneyFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+    const moneyFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const weightFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
+    const invoiceLines = form.querySelector('[data-outgoing-invoice-lines]');
+    const summaryCount = form.querySelector('[data-outgoing-summary-count]');
+    const grandTotalDisplay = form.querySelector('[data-outgoing-grand-total]');
     let requestSequence = 0;
     const itemIndexes = Array.from(itemsList.querySelectorAll('input[name^="items["]'))
         .map((input) => input.name.match(/^items\[(\d+)\]/))
@@ -33,16 +36,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const discountPercent = Number(item.querySelector('[data-outgoing-discount]').value || 0);
         const gross = roundMoney(weight * unitPrice);
         const discount = roundMoney(gross * discountPercent / 100);
-        item.querySelector('[data-outgoing-line-net]').textContent = money(roundMoney(gross - discount));
+        const net = roundMoney(gross - discount);
+        item.querySelector('[data-outgoing-line-net]').textContent = money(net);
+
+        return net;
     };
 
     const updateRows = () => {
         const currentRows = rows();
-        currentRows.forEach((item) => {
+        const summaryFragment = document.createDocumentFragment();
+        let grandTotal = 0;
+
+        currentRows.forEach((item, index) => {
             updateStock(item);
-            updateLine(item);
+            const net = updateLine(item);
+            grandTotal = roundMoney(grandTotal + net);
             item.querySelector('[data-remove-outgoing-item]').disabled = currentRows.length <= 1;
+
+            const typeInput = item.querySelector('[data-outgoing-type]');
+            const selectedOption = typeInput.options[typeInput.selectedIndex];
+            const lineName = document.createElement('dt');
+            const lineAmount = document.createElement('dd');
+            const line = document.createElement('div');
+            lineName.textContent = typeInput.value ? selectedOption.textContent.trim() : `Item ${index + 1} (belum dipilih)`;
+            lineAmount.textContent = money(net);
+            line.append(lineName, lineAmount);
+            summaryFragment.append(line);
         });
+
+        invoiceLines.replaceChildren(summaryFragment);
+        summaryCount.textContent = `${currentRows.length} item`;
+        grandTotalDisplay.textContent = money(grandTotal);
         addButton.disabled = currentRows.length >= 25;
     };
 
@@ -51,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         item.dataset.discountPercent = String(discountPercent);
         item.querySelector('[data-outgoing-price]').value = String(unitPrice);
         item.querySelector('[data-outgoing-discount]').value = String(discountPercent);
-        updateLine(item);
+        updateRows();
     };
 
     const loadRate = async (item) => {
@@ -63,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const discountEditSequence = Number(item.dataset.discountEditSequence || 0);
         item.dataset.rateRequest = requestId;
 
-        updateStock(item);
+        updateRows();
 
         if (!typeId) {
             setRate(item, 0, 0);
@@ -93,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (Number(item.dataset.discountEditSequence || 0) === discountEditSequence) {
                 item.querySelector('[data-outgoing-discount]').value = String(discountPercent);
             }
-            updateLine(item);
+            updateRows();
             status.textContent = rate.unit_price === null
                 ? 'Harga acuan belum tersedia. Nilai dimulai dari 0 dan dapat diisi manual.'
                 : 'Harga acuan dan potongan terisi. Keduanya masih dapat diedit.';
@@ -115,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (event.target.matches('[data-outgoing-weight], [data-outgoing-price], [data-outgoing-discount]')) {
-            updateLine(item);
+            updateRows();
         }
     });
 

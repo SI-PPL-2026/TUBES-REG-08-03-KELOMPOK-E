@@ -53,10 +53,10 @@ class WasteTransactionController extends Controller
     {
         $data = $this->validated($request);
         $batchCode = (string) Str::uuid();
-        DB::transaction(fn () => $this->saveItems($data, $batchCode, collect()));
+        $grandTotal = DB::transaction(fn (): float => $this->saveItems($data, $batchCode, collect()));
 
         return redirect()->route('transactions.index')
-            ->with('success', 'Nota barang keluar berhasil disimpan.');
+            ->with('success', 'Nota barang keluar berhasil disimpan. Grand total: '.$this->formatRupiah($grandTotal).'.');
     }
 
     public function edit(WasteTransaction $wasteTransaction): View
@@ -99,10 +99,10 @@ class WasteTransactionController extends Controller
         }
         $batchCode = $wasteTransaction->batch_code ?: (string) Str::uuid();
 
-        DB::transaction(fn () => $this->saveItems($data, $batchCode, $existingItems));
+        $grandTotal = DB::transaction(fn (): float => $this->saveItems($data, $batchCode, $existingItems));
 
         return redirect()->route('transactions.index')
-            ->with('success', 'Nota barang keluar berhasil diperbarui.');
+            ->with('success', 'Nota barang keluar berhasil diperbarui. Grand total: '.$this->formatRupiah($grandTotal).'.');
     }
 
     public function destroy(WasteTransaction $wasteTransaction): RedirectResponse
@@ -154,10 +154,11 @@ class WasteTransactionController extends Controller
      * @param  array{buyer_name: string, transaction_date: string, items: array<int, array<string, mixed>>}  $data
      * @param  Collection<int, WasteTransaction>  $existingItems
      */
-    private function saveItems(array $data, string $batchCode, Collection $existingItems): void
+    private function saveItems(array $data, string $batchCode, Collection $existingItems): float
     {
         $existingItemsById = $existingItems->keyBy('id');
         $retainedIds = [];
+        $grandTotal = 0.0;
 
         foreach ($data['items'] as $index => $item) {
             $existingItem = isset($item['id'])
@@ -172,12 +173,22 @@ class WasteTransactionController extends Controller
 
             $savedItem = $this->saveItem($data, $item, $batchCode, $existingItem, $index);
             $retainedIds[] = $savedItem->id;
+            $grandTotal = round($grandTotal + (float) $savedItem->net_amount, 2);
         }
 
         $idsToDelete = $existingItems->pluck('id')->diff($retainedIds);
         if ($idsToDelete->isNotEmpty()) {
             WasteTransaction::query()->whereIn('id', $idsToDelete)->delete();
         }
+
+        return $grandTotal;
+    }
+
+    private function formatRupiah(float $amount): string
+    {
+        $decimals = $amount === round($amount) ? 0 : 2;
+
+        return 'Rp'.number_format($amount, $decimals, ',', '.');
     }
 
     private function saveItem(

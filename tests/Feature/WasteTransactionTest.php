@@ -137,7 +137,9 @@ class WasteTransactionTest extends TestCase
             ->assertSee('data-add-outgoing-item', false)
             ->assertSee('Tambah baris item')
             ->assertSee('items[0][unit_price]', false)
-            ->assertDontSee('Grand Total')
+            ->assertSee('data-outgoing-invoice-lines', false)
+            ->assertSee('data-outgoing-grand-total', false)
+            ->assertSee('Grand total nota')
             ->assertDontSee('Tambah jenis sampah')
             ->assertDontSee('Cetak nota');
     }
@@ -153,7 +155,8 @@ class WasteTransactionTest extends TestCase
             'unit_price' => 2500,
             'discount_percent' => 4,
             'notes' => 'Kardus tebal',
-        ])->assertRedirect(route('transactions.index'));
+        ])->assertRedirect(route('transactions.index'))
+            ->assertSessionHas('success', 'Nota barang keluar berhasil disimpan. Grand total: Rp24.000.');
 
         $transaction = WasteTransaction::sole();
         $this->assertSame('out', $transaction->direction);
@@ -187,7 +190,8 @@ class WasteTransactionTest extends TestCase
                     'notes' => 'Beling bening',
                 ],
             ],
-        ])->assertRedirect(route('transactions.index'));
+        ])->assertRedirect(route('transactions.index'))
+            ->assertSessionHas('success', 'Nota barang keluar berhasil disimpan. Grand total: Rp12.600.');
 
         $transactions = WasteTransaction::where('direction', 'out')->orderBy('id')->get();
         $this->assertCount(2, $transactions);
@@ -262,7 +266,8 @@ class WasteTransactionTest extends TestCase
             'unit_price' => 3000,
             'discount_percent' => 10,
             'notes' => 'Koreksi berat dan harga',
-        ])->assertRedirect(route('transactions.index'));
+        ])->assertRedirect(route('transactions.index'))
+            ->assertSessionHas('success', 'Nota barang keluar berhasil diperbarui. Grand total: Rp16.200.');
 
         $this->assertSame('18000.00', $transaction->fresh()->gross_amount);
         $this->assertSame('1800.00', $transaction->fresh()->discount_amount);
@@ -303,7 +308,8 @@ class WasteTransactionTest extends TestCase
                     'notes' => 'Baris kedua',
                 ],
             ],
-        ])->assertRedirect(route('transactions.index'));
+        ])->assertRedirect(route('transactions.index'))
+            ->assertSessionHas('success', 'Nota barang keluar berhasil diperbarui. Grand total: Rp14.700.');
 
         $this->assertSame(2, WasteTransaction::where('direction', 'out')->count());
         $this->assertSame('5700.00', $first->fresh()->net_amount);

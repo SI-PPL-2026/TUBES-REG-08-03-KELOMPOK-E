@@ -16,6 +16,7 @@ class SettingsAndHelpTest extends TestCase
             ->assertSee('Pusat Bantuan')
             ->assertSee('Bagaimana mencatat barang keluar jika stok kosong?')
             ->assertSee('Bagaimana mencatat beberapa item dalam satu nota?')
+            ->assertSee('Grand total menjumlahkan seluruh subtotal nota.')
             ->assertSee('Bagaimana mengoreksi transaksi barang keluar?')
             ->assertSee(route('waste-types.index'))
             ->assertDontSee('laporan dan rekapitulasi');

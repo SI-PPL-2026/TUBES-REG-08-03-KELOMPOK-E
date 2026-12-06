@@ -102,10 +102,17 @@
                 <aside class="incoming-summary-column">
                     <section class="panel incoming-summary-panel">
                         <div class="incoming-summary-heading">
-                            <div><h2>{{ $editing ? 'Perbarui nota' : 'Simpan nota' }}</h2><small>{{ $editing ? 'Perubahan berlaku untuk item pada nota ini' : 'Semua item disimpan sebagai satu nota' }}</small></div>
+                            <div><h2>Ringkasan nota</h2><small data-outgoing-summary-count>{{ count($formItems) }} item</small></div>
                             <span class="draft-label">{{ $editing ? 'Tersimpan' : 'Draf' }}</span>
                         </div>
-                        <p class="page-description">Pembeli dan tanggal berlaku bersama untuk seluruh item. Nilai bersih dihitung per item sebelum disimpan.</p>
+                        <dl class="incoming-summary-details" data-outgoing-invoice-lines>
+                            <div><dt>Item 1</dt><dd>Rp0</dd></div>
+                        </dl>
+                        <div class="incoming-summary-total">
+                            <span>Grand total nota</span>
+                            <strong data-outgoing-grand-total aria-live="polite">Rp0</strong>
+                        </div>
+                        <p class="page-description">Grand total adalah jumlah nilai bersih setiap item dalam nota ini.</p>
                         <div class="outgoing-summary-actions">
                             <a class="button button-outline" href="{{ route('transactions.index') }}">Batal</a>
                             <button class="button button-primary" type="submit">{{ $editing ? 'Simpan perubahan' : 'Simpan nota' }}</button>

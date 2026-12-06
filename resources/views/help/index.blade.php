@@ -39,7 +39,7 @@
             </details>
             <details data-help-item>
                 <summary>Bagaimana mencatat beberapa item dalam satu nota?</summary>
-                <p>Pilih satu tanggal dan isi nama pembeli, lalu gunakan Tambah baris item untuk menambahkan jenis barang lain. Harga, potongan, dan nilai bersih dihitung per item.</p>
+                <p>Pilih satu tanggal dan isi nama pembeli, lalu gunakan Tambah baris item untuk menambahkan jenis barang lain. Harga, potongan, dan subtotal dihitung per item; Grand total menjumlahkan seluruh subtotal nota.</p>
             </details>
             <details data-help-item>
                 <summary>Di mana mengubah jenis barang dan harga?</summary>
