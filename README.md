@@ -1,6 +1,6 @@
 # Sistem Pengelolaan Barang
 
-Aplikasi Laravel untuk mencatat jenis sampah, penimbangan barang keluar, dan barang masuk opsional. Halaman utama dapat dibuka langsung tanpa login. Antarmuka menggunakan bahasa Indonesia dan warna hijau lembut.
+Aplikasi Laravel untuk mengelola jenis barang, mencatat penimbangan keluar, dan mencatat barang masuk secara opsional. Halaman utama terbuka langsung tanpa login. Cakupan yang aktif dibatasi pada Sprint 01 (PBI-01 sampai PBI-13); data lama tetap dipertahankan.
 
 ## Kebutuhan
 
@@ -23,18 +23,8 @@ Aktifkan ekstensi `pdo_mysql` pada `C:\xampp\php\php.ini` jika belum aktif. Sete
    php artisan key:generate
    ```
 
-4. Atur nama basis data dan akun MySQL pada berkas `.env`:
-
-   ```dotenv
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=ksm_kedung_randu
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
-
-5. Siapkan tabel dan data jenis sampah awal, lalu jalankan aplikasi:
+4. Atur nama basis data dan akun MySQL pada berkas `.env`.
+5. Siapkan tabel dan data jenis barang awal, lalu jalankan aplikasi:
 
    ```powershell
    php artisan migrate --seed
@@ -45,38 +35,20 @@ Aktifkan ekstensi `pdo_mysql` pada `C:\xampp\php\php.ini` jika belum aktif. Sete
 
 Untuk memakai Apache, arahkan konfigurasi situs ke folder `public`, bukan ke akar project. Setelah menambahkan kolom atau tabel pada pembaruan berikutnya, jalankan `php artisan migrate`.
 
-## Cakupan fitur
+## Cakupan aktif: Sprint 01 (PBI-01–PBI-13)
 
-### Tahap 1 - Sprint 01 (PBI-01 sampai PBI-13)
+- Beranda langsung terbuka tanpa login atau manajemen pengguna.
+- Daftar master jenis barang menampilkan nama, harga acuan per kg, dan potongan default. Jenis baru harus memiliki nama unik; jenis dapat diubah atau diarsipkan dengan konfirmasi tanpa mengubah riwayat transaksi.
+- Harga acuan dan potongan dikelola bersama jenis barang. Nilai transaksi yang sudah tersimpan tetap menjadi snapshot dan tidak berubah saat master diperbarui.
+- Satu transaksi barang keluar mencatat tanggal, nama pembeli/pengepul, satu jenis barang, berat, harga satuan, potongan, dan keterangan. Berat wajib lebih dari 0 kg.
+- Harga dan potongan otomatis mengikuti master data saat jenis dipilih, tetapi tetap dapat diedit pada transaksi.
+- Subtotal bersih dihitung real-time di form dan dihitung ulang di server saat disimpan: `(berat × harga) - (berat × harga × potongan / 100)`.
+- Riwayat barang keluar menampilkan setiap transaksi dengan kolom tanggal, pembeli, jenis barang, berat, harga satuan, potongan, total bersih, dan keterangan; urutan terbaru lebih dahulu. Transaksi dapat diedit atau dihapus setelah konfirmasi.
+- Pencatatan barang masuk tersedia secara opsional. Barang keluar tetap dapat disimpan saat stok masuk 0 kg atau lebih kecil daripada berat keluar.
+- Tidak ada transaksi contoh yang ditambahkan. Formulir baru dimulai dengan nilai 0.
+- Pengaturan umum dan pusat bantuan tetap tersedia; tidak ada pengelolaan akun.
 
-- Beranda langsung terbuka tanpa halaman login.
-- Pengelolaan data barang dengan nama wajib dan unik, satuan, status aktif, serta arsip/pemulihan barang. Pengaturan jenis barang dipisahkan dari harga.
-- Halaman Harga Barang untuk menambahkan dan mengubah harga serta potongan berdasarkan tanggal berlaku, lengkap dengan riwayat harga. Perubahan harga tidak mengubah nominal transaksi lama.
-- Pencatatan barang keluar untuk satu atau beberapa jenis sampah dalam satu transaksi, termasuk tanggal, tujuan/penerima, berat, harga per kg, potongan, subtotal bersih, dan keterangan per jenis.
-- Harga serta potongan default terisi saat jenis dipilih, tetap dapat diubah per transaksi, dan total dihitung kembali di server saat disimpan.
-- Riwayat barang keluar dikelompokkan per transaksi dan dapat dibuka, diubah, dicetak, atau dihapus sebagai satu transaksi. Perubahan atau pengarsipan jenis sampah tidak mengubah nama jenis pada catatan lama.
-- Stok tersedia tampil sebagai informasi, bukan kunci transaksi. Barang keluar tetap dapat dicatat saat stok masuk 0 kg atau saat berat keluar melebihi stok tercatat.
-- Pencatatan setoran barang masuk bersifat opsional. Satu setoran dapat memuat beberapa jenis sampah, harga mengikuti daftar harga pada tanggal transaksi, dan seluruh rincian dapat diubah atau dihapus sebagai satu setoran tanpa mengunci transaksi keluar.
-- Form setoran dimulai kosong dengan berat dan nilai Rp0; tidak ada transaksi contoh yang ditambahkan.
-
-Nominal bersih dihitung dengan rumus `(berat × harga per kg) - (berat × harga per kg × potongan / 100)`. Nilai yang disimpan di basis data merupakan hasil perhitungan server, bukan hanya hasil tampilan peramban.
-
-### Tambahan dashboard dari mockup
-
-- Dashboard menghitung berat, jumlah transaksi, nilai bersih, grafik mingguan, dan rekap jenis dari transaksi keluar yang tersimpan untuk bulan terpilih.
-- Bulan dapat dipilih untuk menyaring ringkasan dan mengunduh rekap CSV. Bulan tanpa transaksi menampilkan nilai 0; aplikasi tidak mengisi angka contoh.
-
-### Laporan dan rekapitulasi
-
-- Filter laporan berdasarkan bulan, jenis barang, arus masuk/keluar, dan tampilan bulanan atau harian.
-- Ringkasan menampilkan nilai kotor, total potongan, nilai bersih, total berat, dan jumlah transaksi; tab menyediakan rekap serta rincian transaksi.
-- Laporan yang sedang difilter dapat diunduh sebagai berkas Excel (`.xlsx`) dan PDF. Kedua ekspor hanya berisi transaksi tersimpan dan tetap menghasilkan ringkasan nol jika belum ada data.
-
-### Pengaturan dan bantuan
-
-- Pengaturan menyimpan preferensi arus serta tampilan rekap default untuk seluruh pengguna sistem; filter tetap dapat diubah dari halaman laporan.
-- Pusat bantuan menyediakan panduan singkat yang dapat dicari untuk pencatatan masuk/keluar, pengelolaan barang, dan ekspor laporan.
-- Sistem tidak menyediakan manajemen pengguna atau halaman login.
+Fitur Sprint 02 (PBI-14–PBI-20), termasuk nota multi-item, dashboard rekapitulasi, laporan, dan ekspor, belum diaktifkan. Data transaksi berkelompok yang mungkin sudah tersimpan tidak dihapus; riwayat keluar ditampilkan sebagai baris transaksi individual.
 
 ## Pengujian
 

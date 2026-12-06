@@ -26,6 +26,19 @@
 
             <div class="master-form-row">
                 <div class="form-field">
+                    <label for="buy_price">Harga acuan per kg (Rp)</label>
+                    <input id="buy_price" name="buy_price" type="number" min="0" max="9999999999.99" step="0.01" value="{{ old('buy_price', $currentPrice?->buy_price ?? 0) }}" required>
+                    @error('buy_price')<small class="field-error">{{ $message }}</small>@enderror
+                </div>
+                <div class="form-field">
+                    <label for="discount_percent">Potongan default (%)</label>
+                    <input id="discount_percent" name="discount_percent" type="number" min="0" max="100" step="0.01" value="{{ old('discount_percent', $currentPrice?->discount_percent ?? 0) }}" required>
+                    @error('discount_percent')<small class="field-error">{{ $message }}</small>@enderror
+                </div>
+            </div>
+
+            <div class="master-form-row">
+                <div class="form-field">
                     <label for="unit">Satuan berat</label>
                     <select id="unit" name="unit" required>
                         <option value="kg" @selected(old('unit', $type->unit ?? 'kg') === 'kg')>Kilogram (kg)</option>

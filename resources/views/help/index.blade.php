@@ -12,19 +12,19 @@
 
     <div class="panel help-card">
         <h2>Ada yang bisa kami bantu?</h2>
-        <p>Cari panduan atau pilih fitur yang ingin dibuka.</p>
+        <p>Cari panduan untuk pengelolaan jenis barang dan pencatatan transaksi Sprint 01.</p>
         <label class="sr-only" for="help-search-input">Cari di pusat bantuan</label>
         <div class="help-search">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-            <input id="help-search-input" type="search" placeholder="Cari panduan, misalnya: harga atau laporan..." autocomplete="off" data-help-search>
+            <input id="help-search-input" type="search" placeholder="Cari panduan, misalnya: harga atau transaksi..." autocomplete="off" data-help-search>
         </div>
         <p class="help-results-count" data-help-count aria-live="polite">Semua panduan ditampilkan.</p>
 
         <div class="help-quick-links" aria-label="Buka fitur">
             <a class="help-quick-link" href="{{ route('dashboard') }}">Dashboard<span>Ringkasan aktivitas</span></a>
             <a class="help-quick-link" href="{{ route('incoming-transactions.create') }}">Barang masuk<span>Catat setoran baru</span></a>
-            <a class="help-quick-link" href="{{ route('transactions.create') }}">Barang keluar<span>Catat penjualan</span></a>
-            <a class="help-quick-link" href="{{ route('reports.index') }}">Laporan<span>Rekap dan ekspor</span></a>
+            <a class="help-quick-link" href="{{ route('transactions.create') }}">Barang keluar<span>Catat nota penjualan</span></a>
+            <a class="help-quick-link" href="{{ route('waste-types.index') }}">Data barang<span>Jenis, harga, dan potongan</span></a>
         </div>
 
         <h2 class="help-section-heading">Panduan dan pertanyaan umum</h2>
@@ -38,20 +38,28 @@
                 <p>Stok hanya informasi dan tidak mengunci transaksi. Pilih jenis barang, isi berat serta harga yang disepakati, lalu simpan pencatatan seperti biasa.</p>
             </details>
             <details data-help-item>
+                <summary>Bagaimana mencatat beberapa item dalam satu nota?</summary>
+                <p>Pilih satu tanggal dan isi nama pembeli, lalu gunakan Tambah baris item untuk menambahkan jenis barang lain. Harga, potongan, dan nilai bersih dihitung per item.</p>
+            </details>
+            <details data-help-item>
                 <summary>Di mana mengubah jenis barang dan harga?</summary>
-                <p>Nama, satuan, dan status dikelola di Pengelolaan data barang. Harga serta potongan dibuat di halaman Harga Barang dan dapat memiliki tanggal berlaku yang berbeda.</p>
+                <p>Buka Pengelolaan data barang untuk menambah atau mengubah nama, harga acuan per kg, dan potongan default.</p>
             </details>
             <details data-help-item>
                 <summary>Apakah perubahan harga mengubah transaksi lama?</summary>
                 <p>Tidak. Harga, potongan, dan nama barang yang tersimpan pada transaksi merupakan nilai historis dan tidak berubah saat master data diperbarui.</p>
             </details>
             <details data-help-item>
-                <summary>Bagaimana menyaring dan mengunduh laporan?</summary>
-                <p>Buka Laporan dan Rekapitulasi, pilih periode, jenis barang, arus masuk/keluar, dan tampilan. Gunakan Ekspor Excel atau Unduh PDF untuk menyimpan laporan sesuai filter tersebut.</p>
+                <summary>Bagaimana mengoreksi transaksi barang keluar?</summary>
+                <p>Buka riwayat barang keluar, pilih Ubah pada transaksi yang benar, koreksi data, lalu simpan perubahan. Berat harus lebih dari 0 kg dan nilai bersih akan dihitung ulang.</p>
             </details>
             <details data-help-item>
-                <summary>Bagaimana mengoreksi pencatatan yang sudah disimpan?</summary>
-                <p>Buka riwayat barang masuk atau barang keluar, pilih pencatatan yang sesuai, lalu gunakan aksi ubah atau hapus. Penghapusan meminta konfirmasi sebelum catatan dihapus.</p>
+                <summary>Apakah barang masuk wajib dicatat sebelum barang keluar?</summary>
+                <p>Tidak. Barang masuk bersifat opsional dan stok tidak mengunci transaksi barang keluar, termasuk ketika stok masuk 0 kg.</p>
+            </details>
+            <details data-help-item>
+                <summary>Bagaimana menghapus transaksi atau jenis barang?</summary>
+                <p>Pilih Hapus pada baris transaksi atau Arsipkan pada jenis barang. Sistem meminta konfirmasi; jenis yang diarsipkan tidak muncul pada pencatatan baru dan riwayat transaksi tetap tersimpan.</p>
             </details>
         </div>
         <div class="help-empty-state" data-help-empty hidden>Tidak ada panduan yang cocok dengan pencarian.</div>

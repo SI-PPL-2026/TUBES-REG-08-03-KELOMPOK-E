@@ -12,38 +12,31 @@ class WasteTransactionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_a_goods_type_and_separate_effective_dated_price(): void
+    public function test_goods_type_form_saves_reference_price_and_discount_and_lists_both(): void
     {
         $this->post(route('waste-types.store'), [
             'name' => 'Plastik',
             'unit' => 'kg',
+            'buy_price' => 2500,
+            'discount_percent' => 4,
             'is_active' => 1,
         ])->assertRedirect();
 
         $type = WasteType::sole();
         $this->assertSame('kg', $type->unit);
-        $this->assertSame(0, WastePrice::count());
-
-        $this->post(route('waste-prices.store'), [
-            'waste_type_id' => $type->id,
-            'buy_price' => 2500,
-            'discount_percent' => 4,
-            'effective_from' => today()->toDateString(),
-        ])->assertRedirect();
-
         $this->assertDatabaseHas('waste_prices', [
             'waste_type_id' => $type->id,
             'buy_price' => 2500,
             'discount_percent' => 4,
         ]);
+
         $this->get(route('waste-types.index'))
             ->assertOk()
             ->assertSee('Pengelolaan Data Barang')
+            ->assertSee('Harga acuan / kg')
+            ->assertSee('Potongan default')
             ->assertSee('JS-001')
-            ->assertSee('Plastik');
-        $this->get(route('waste-prices.index'))
-            ->assertOk()
-            ->assertSee('Harga Barang')
+            ->assertSee('Plastik')
             ->assertSee('Rp2.500')
             ->assertSee('4,00%');
     }
@@ -56,6 +49,8 @@ class WasteTransactionTest extends TestCase
             ->post(route('waste-types.store'), [
                 'name' => 'Kardus',
                 'unit' => 'kg',
+                'buy_price' => 0,
+                'discount_percent' => 0,
                 'is_active' => 1,
             ])
             ->assertRedirect(route('waste-types.create'))
@@ -64,24 +59,46 @@ class WasteTransactionTest extends TestCase
         $this->post(route('waste-types.store'), [
             'name' => '',
             'unit' => 'kg',
+            'buy_price' => 0,
+            'discount_percent' => 0,
             'is_active' => 1,
         ])->assertSessionHasErrors('name');
     }
 
+    public function test_master_price_updates_do_not_change_saved_transaction_snapshots(): void
+    {
+        $type = $this->createTypeWithPrice('Kardus', 2000, 5);
+        $transaction = $this->createOutgoing($type, [
+            'transaction_date' => today()->toDateString(),
+            'weight_kg' => 10,
+            'unit_price' => 2000,
+            'discount_percent' => 5,
+        ]);
+
+        $this->put(route('waste-types.update', $type), [
+            'name' => 'Kardus pilihan',
+            'unit' => 'kg',
+            'buy_price' => 3000,
+            'discount_percent' => 7,
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $this->assertSame('2000.00', $transaction->fresh()->unit_price);
+        $this->assertSame('5.00', $transaction->fresh()->discount_percent);
+        $this->assertSame('19000.00', $transaction->fresh()->net_amount);
+        $this->assertSame('Kardus', $transaction->fresh()->waste_type_name);
+        $this->assertSame('3000.00', $type->priceAt(today())?->buy_price);
+        $this->assertSame('7.00', $type->priceAt(today())?->discount_percent);
+    }
+
     public function test_goods_can_be_archived_and_restored_without_changing_transaction_history(): void
     {
-        $type = WasteType::create(['name' => 'Kardus', 'unit' => 'kg']);
-        $this->post(route('transactions.store'), [
-            'buyer_name' => 'Pak Nono',
-            'transaction_date' => '2026-10-15',
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 2,
-                'unit_price' => 1000,
-                'discount_percent' => 0,
-            ]],
-        ]);
-        $transaction = WasteTransaction::sole();
+        $type = $this->createTypeWithPrice('Kardus', 1000, 0);
+        $transaction = $this->createOutgoing($type);
+
+        $this->get(route('waste-types.index', ['edit' => $type->id]))
+            ->assertOk()
+            ->assertSee('data-confirm="Arsipkan jenis Kardus?', false);
 
         $this->delete(route('waste-types.destroy', $type))
             ->assertRedirect();
@@ -90,367 +107,331 @@ class WasteTransactionTest extends TestCase
             ->assertOk()
             ->assertSee('Diarsipkan')
             ->assertSee('JS-001');
+        $this->get(route('transactions.create'))
+            ->assertOk()
+            ->assertDontSee('<option value="'.$type->id.'"', false);
 
         $this->post(route('waste-types.restore', $type->id))
             ->assertRedirect();
         $this->assertDatabaseHas('waste_types', [
             'id' => $type->id,
             'name' => 'Kardus',
-            'unit' => 'kg',
             'deleted_at' => null,
         ]);
-        $this->get(route('transactions.show', $transaction))
-            ->assertOk()
-            ->assertSee('Kardus');
+        $this->assertSame('Kardus', $transaction->fresh()->waste_type_name);
     }
 
-    public function test_goods_price_history_uses_effective_dates_and_rejects_duplicate_dates(): void
+    public function test_default_price_quote_returns_master_values_for_the_selected_date(): void
     {
-        $type = WasteType::create(['name' => 'Kardus', 'unit' => 'kg']);
-        $firstDate = '2026-10-01';
-        $this->post(route('waste-prices.store'), [
-            'waste_type_id' => $type->id,
-            'buy_price' => 2400,
-            'discount_percent' => 5,
-            'effective_from' => $firstDate,
-        ])->assertRedirect();
+        $type = $this->createTypeWithPrice('Beling', 3500, 4);
 
-        $this->from(route('waste-prices.create', ['waste_type' => $type->id]))
-            ->post(route('waste-prices.store'), [
-                'waste_type_id' => $type->id,
-                'buy_price' => 2600,
-                'discount_percent' => 4,
-                'effective_from' => $firstDate,
-            ])
-            ->assertRedirect(route('waste-prices.create', ['waste_type' => $type->id]))
-            ->assertSessionHasErrors('effective_from');
-
-        $this->post(route('waste-prices.store'), [
-            'waste_type_id' => $type->id,
-            'buy_price' => 2500,
-            'discount_percent' => 4,
-            'effective_from' => '2026-11-01',
-        ])->assertRedirect();
-
-        $this->getJson(route('waste-types.quote', $type).'?date=2026-10-15')
-            ->assertOk()
-            ->assertExactJson(['unit_price' => 2400, 'discount_percent' => 5]);
-        $this->get(route('waste-prices.index', ['waste_type' => $type->id]))
-            ->assertOk()
-            ->assertSee('Harga Barang')
-            ->assertSee('01 Nov 2026')
-            ->assertSee('01 Okt 2026');
-        $this->assertSame(2, WastePrice::count());
-    }
-
-    public function test_master_price_changes_do_not_change_saved_transaction_values(): void
-    {
-        $type = WasteType::create(['name' => 'Kardus']);
-        WastePrice::create([
-            'waste_type_id' => $type->id,
-            'buy_price' => 2000,
-            'discount_percent' => 5,
-            'effective_from' => today()->subDay(),
-        ]);
-        $this->post(route('transactions.store'), [
-            'buyer_name' => 'Pak Nono',
-            'transaction_date' => today()->toDateString(),
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 10,
-                'unit_price' => 2000,
-                'discount_percent' => 5,
-            ]],
-        ])->assertRedirect();
-        $transaction = WasteTransaction::sole();
-
-        $this->post(route('waste-prices.store'), [
-            'waste_type_id' => $type->id,
-            'buy_price' => 3000,
-            'discount_percent' => 7,
-            'effective_from' => today()->toDateString(),
-        ])->assertRedirect();
-
-        $this->assertSame('2000.00', $transaction->fresh()->unit_price);
-        $this->assertSame('5.00', $transaction->fresh()->discount_percent);
-        $this->assertSame('19000.00', $transaction->fresh()->net_amount);
-    }
-
-    public function test_master_price_is_returned_for_default_transaction_form_values(): void
-    {
-        $type = WasteType::create(['name' => 'Beling']);
-        WastePrice::create([
-            'waste_type_id' => $type->id,
-            'buy_price' => 3500,
-            'discount_percent' => 4,
-            'effective_from' => today(),
-        ]);
-
-        $this->getJson(route('waste-types.quote', $type))
+        $this->getJson(route('waste-types.quote', $type).'?date='.today()->toDateString())
             ->assertOk()
             ->assertExactJson(['unit_price' => 3500, 'discount_percent' => 4]);
 
         $this->get(route('transactions.create'))
             ->assertOk()
-            ->assertSee('placeholder="Contoh: Mitra Daur Ulang"', false)
-            ->assertSee('Stok tersedia ditampilkan sebagai informasi')
-            ->assertSee('Harga barang dan potongan diisi otomatis dari pengaturan harga, lalu dapat diedit.');
+            ->assertSee('Nama pembeli / pengepul')
+            ->assertSee('Harga satuan per kg')
+            ->assertSee('window.defaultPriceUrlTemplate', false)
+            ->assertSee('data-add-outgoing-item', false)
+            ->assertSee('Tambah baris item')
+            ->assertSee('items[0][unit_price]', false)
+            ->assertDontSee('Grand Total')
+            ->assertDontSee('Tambah jenis sampah')
+            ->assertDontSee('Cetak nota');
     }
 
-    public function test_outgoing_transaction_calculates_and_displays_the_net_amount(): void
+    public function test_legacy_single_item_payload_is_supported_and_calculates_net_amount(): void
     {
         $type = WasteType::create(['name' => 'Kardus']);
         $this->post(route('transactions.store'), [
             'buyer_name' => 'Pak Nono',
             'transaction_date' => '2026-10-15',
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 10,
-                'unit_price' => 2500,
-                'discount_percent' => 4,
-                'notes' => 'Kardus tebal',
-            ]],
-        ])->assertRedirect();
+            'waste_type_id' => $type->id,
+            'weight_kg' => 10,
+            'unit_price' => 2500,
+            'discount_percent' => 4,
+            'notes' => 'Kardus tebal',
+        ])->assertRedirect(route('transactions.index'));
 
         $transaction = WasteTransaction::sole();
         $this->assertSame('out', $transaction->direction);
+        $this->assertSame('25000.00', $transaction->gross_amount);
+        $this->assertSame('1000.00', $transaction->discount_amount);
         $this->assertSame('24000.00', $transaction->net_amount);
-        $this->get(route('transactions.show', $transaction))
-            ->assertOk()
-            ->assertSee('Pak Nono')
-            ->assertSee('Rp24.000');
+        $this->assertSame(1, WasteTransaction::where('direction', 'out')->count());
     }
 
-    public function test_multi_item_outgoing_can_exceed_available_stock_and_is_listed_as_one_record(): void
+    public function test_multiple_outgoing_items_are_saved_under_one_buyer_date_and_batch(): void
     {
         $cardboard = WasteType::create(['name' => 'Kardus']);
-        $plastic = WasteType::create(['name' => 'Plastik']);
-        $this->post(route('incoming-transactions.store'), [
-            'transaction_date' => '2026-10-14',
-            'items' => [[
-                'waste_type_id' => $cardboard->id,
-                'weight_kg' => 5,
-            ]],
-        ])->assertRedirect(route('incoming-transactions.index'));
-
-        $this->get(route('transactions.create'))
-            ->assertOk()
-            ->assertSee('"'.$cardboard->id.'":5', false)
-            ->assertSee('Pencatatan tetap dapat disimpan meski stok masuk 0 kg');
+        $glass = WasteType::create(['name' => 'Beling']);
 
         $this->post(route('transactions.store'), [
-            'buyer_name' => 'Mitra Daur Ulang',
+            'buyer_name' => 'Pak Nono',
             'transaction_date' => '2026-10-15',
             'items' => [
                 [
                     'waste_type_id' => $cardboard->id,
-                    'weight_kg' => 8,
-                    'unit_price' => 2000,
-                    'discount_percent' => 5,
+                    'weight_kg' => 2.5,
+                    'unit_price' => 3000,
+                    'discount_percent' => 4,
+                    'notes' => 'Kardus tebal',
                 ],
                 [
-                    'waste_type_id' => $plastic->id,
-                    'weight_kg' => 3,
-                    'unit_price' => 1000,
-                    'discount_percent' => 0,
+                    'waste_type_id' => $glass->id,
+                    'weight_kg' => 4,
+                    'unit_price' => 1500,
+                    'discount_percent' => 10,
+                    'notes' => 'Beling bening',
                 ],
             ],
-        ])->assertRedirect();
+        ])->assertRedirect(route('transactions.index'));
 
-        $items = WasteTransaction::where('direction', 'out')->orderBy('id')->get();
-        $this->assertCount(2, $items);
-        $this->assertSame($items[0]->batch_code, $items[1]->batch_code);
-        $this->assertSame('15200.00', $items[0]->net_amount);
-        $this->assertSame('3000.00', $items[1]->net_amount);
-        $this->assertEquals(18200, $items->sum('net_amount'));
-
-        $this->get(route('transactions.index'))
-            ->assertOk()
-            ->assertSee('Mitra Daur Ulang')
-            ->assertSee('2 jenis')
-            ->assertSee('11,000 kg')
-            ->assertSee('Rp18.200');
-
-        $this->get(route('transactions.show', $items[0]))
-            ->assertOk()
-            ->assertSee('Kardus')
-            ->assertSee('Plastik')
-            ->assertSee('Rp18.200');
+        $transactions = WasteTransaction::where('direction', 'out')->orderBy('id')->get();
+        $this->assertCount(2, $transactions);
+        $this->assertNotEmpty($transactions[0]->batch_code);
+        $this->assertSame($transactions[0]->batch_code, $transactions[1]->batch_code);
+        $this->assertSame(['Pak Nono', 'Pak Nono'], $transactions->pluck('buyer_name')->all());
+        $this->assertSame(['2026-10-15', '2026-10-15'], $transactions->map(
+            fn (WasteTransaction $item): string => $item->transaction_date->toDateString(),
+        )->all());
+        $this->assertSame(['7200.00', '5400.00'], $transactions->pluck('net_amount')->all());
+        $this->assertSame(['Kardus tebal', 'Beling bening'], $transactions->pluck('notes')->all());
     }
 
-    public function test_legacy_outgoing_rows_are_kept_as_separate_history_records(): void
+    public function test_outgoing_history_lists_each_row_with_all_pbi_columns_newest_first(): void
     {
         $type = WasteType::create(['name' => 'Kardus']);
-        $attributes = [
-            'direction' => 'out',
-            'buyer_name' => 'Pengepul Mitra',
-            'waste_type_id' => $type->id,
-            'waste_type_name' => $type->name,
+        $batchCode = 'LEGACY-MULTI-ITEM';
+        $older = $this->createOutgoing($type, [
+            'transaction_date' => '2026-10-01',
             'weight_kg' => 2,
             'unit_price' => 1000,
-            'discount_percent' => 0,
-            'gross_amount' => 2000,
-            'discount_amount' => 0,
-            'net_amount' => 2000,
-            'transaction_date' => '2026-10-15',
-            'batch_code' => null,
-        ];
-        $first = WasteTransaction::create($attributes);
-        $second = WasteTransaction::create($attributes);
-
-        $migration = require base_path('database/migrations/2026_12_06_000014_assign_legacy_outgoing_batch_codes.php');
-        $migration->up();
-
-        $this->assertSame('LEGACY-OUT-'.$first->id, $first->fresh()->batch_code);
-        $this->assertSame('LEGACY-OUT-'.$second->id, $second->fresh()->batch_code);
-        $this->get(route('transactions.index'))
-            ->assertOk()
-            ->assertSee('2 pencatatan');
-    }
-
-    public function test_non_positive_weight_is_rejected(): void
-    {
-        $type = WasteType::create(['name' => 'Kardus']);
-        $this->from(route('transactions.create'))
-            ->post(route('transactions.store'), [
-                'buyer_name' => 'Pak Nono',
-                'transaction_date' => '2026-10-15',
-                'items' => [[
-                    'waste_type_id' => $type->id,
-                    'weight_kg' => 0,
-                    'unit_price' => 2500,
-                    'discount_percent' => 0,
-                ]],
-            ])
-            ->assertRedirect(route('transactions.create'))
-            ->assertSessionHasErrors('items.0.weight_kg');
-
-        $this->assertSame(0, WasteTransaction::count());
-    }
-
-    public function test_duplicate_waste_types_in_one_outgoing_record_are_rejected(): void
-    {
-        $type = WasteType::create(['name' => 'Kardus']);
-        $this->from(route('transactions.create'))
-            ->post(route('transactions.store'), [
-                'buyer_name' => 'Pak Nono',
-                'transaction_date' => '2026-10-15',
-                'items' => [
-                    ['waste_type_id' => $type->id, 'weight_kg' => 1, 'unit_price' => 1000, 'discount_percent' => 0],
-                    ['waste_type_id' => $type->id, 'weight_kg' => 2, 'unit_price' => 1000, 'discount_percent' => 0],
-                ],
-            ])
-            ->assertRedirect(route('transactions.create'))
-            ->assertSessionHasErrors('items.1.waste_type_id');
-
-        $this->assertSame(0, WasteTransaction::count());
-    }
-
-    public function test_outgoing_transaction_can_be_edited_and_deleted(): void
-    {
-        $type = WasteType::create(['name' => 'Kardus']);
-        $secondType = WasteType::create(['name' => 'Plastik']);
-        $this->post(route('transactions.store'), [
-            'buyer_name' => 'Pak Nono',
-            'transaction_date' => '2026-10-15',
-            'items' => [
-                [
-                    'waste_type_id' => $type->id,
-                    'weight_kg' => 10,
-                    'unit_price' => 2000,
-                    'discount_percent' => 5,
-                ],
-                [
-                    'waste_type_id' => $secondType->id,
-                    'weight_kg' => 2,
-                    'unit_price' => 1000,
-                    'discount_percent' => 0,
-                ],
-            ],
+            'batch_code' => $batchCode,
+            'notes' => 'Catatan lama',
         ]);
-        $items = WasteTransaction::where('direction', 'out')->orderBy('id')->get();
-        $transaction = $items->first();
+        $newer = $this->createOutgoing($type, [
+            'transaction_date' => '2026-10-02',
+            'weight_kg' => 3,
+            'unit_price' => 2000,
+            'batch_code' => $batchCode,
+            'notes' => 'Catatan baru',
+        ]);
+
+        $response = $this->get(route('transactions.index'))
+            ->assertOk()
+            ->assertSee('Nama pembeli / pengepul')
+            ->assertSee('Jenis barang')
+            ->assertSee('Berat (kg)')
+            ->assertSee('Harga satuan')
+            ->assertSee('Potongan (%)')
+            ->assertSee('Total bersih')
+            ->assertSee('Keterangan')
+            ->assertSee('Catatan lama')
+            ->assertSee('Catatan baru');
+
+        $this->assertSame(
+            [$newer->id, $older->id],
+            array_map(fn (WasteTransaction $item): int => $item->id, $response->viewData('transactions')->items()),
+        );
+        $this->assertSame(2, $response->viewData('transactions')->total());
+    }
+
+    public function test_outgoing_transaction_can_be_reopened_edited_and_recalculated(): void
+    {
+        $type = WasteType::create(['name' => 'Kardus']);
+        $transaction = $this->createOutgoing($type, [
+            'buyer_name' => 'Pak Nono',
+            'weight_kg' => 10,
+            'unit_price' => 2000,
+            'discount_percent' => 5,
+        ]);
+
+        $this->get(route('transactions.edit', $transaction))
+            ->assertOk()
+            ->assertSee('Ubah Nota Barang Keluar')
+            ->assertSee('name="items[0][unit_price]"', false);
 
         $this->put(route('transactions.update', $transaction), [
             'buyer_name' => 'Pak Nono',
             'transaction_date' => '2026-10-16',
+            'waste_type_id' => $type->id,
+            'weight_kg' => 6,
+            'unit_price' => 3000,
+            'discount_percent' => 10,
+            'notes' => 'Koreksi berat dan harga',
+        ])->assertRedirect(route('transactions.index'));
+
+        $this->assertSame('18000.00', $transaction->fresh()->gross_amount);
+        $this->assertSame('1800.00', $transaction->fresh()->discount_amount);
+        $this->assertSame('16200.00', $transaction->fresh()->net_amount);
+        $this->assertSame('Koreksi berat dan harga', $transaction->fresh()->notes);
+    }
+
+    public function test_editing_a_multi_item_note_updates_existing_rows_without_creating_duplicates(): void
+    {
+        $cardboard = WasteType::create(['name' => 'Kardus']);
+        $glass = WasteType::create(['name' => 'Beling']);
+        $first = $this->createOutgoing($cardboard, ['batch_code' => 'EDIT-MULTI-NOTE']);
+        $second = $this->createOutgoing($glass, ['batch_code' => 'EDIT-MULTI-NOTE']);
+
+        $this->get(route('transactions.edit', $first))
+            ->assertOk()
+            ->assertSee('name="items[0][id]"', false)
+            ->assertSee('name="items[1][id]"', false);
+
+        $this->put(route('transactions.update', $first), [
+            'buyer_name' => 'Pak Nono Baru',
+            'transaction_date' => '2026-10-16',
             'items' => [
                 [
-                    'id' => $transaction->id,
-                    'waste_type_id' => $type->id,
-                    'weight_kg' => 6,
+                    'id' => $first->id,
+                    'waste_type_id' => $cardboard->id,
+                    'weight_kg' => 3,
                     'unit_price' => 2000,
+                    'discount_percent' => 5,
+                    'notes' => 'Baris pertama',
+                ],
+                [
+                    'id' => $second->id,
+                    'waste_type_id' => $glass->id,
+                    'weight_kg' => 4,
+                    'unit_price' => 2500,
+                    'discount_percent' => 10,
+                    'notes' => 'Baris kedua',
+                ],
+            ],
+        ])->assertRedirect(route('transactions.index'));
+
+        $this->assertSame(2, WasteTransaction::where('direction', 'out')->count());
+        $this->assertSame('5700.00', $first->fresh()->net_amount);
+        $this->assertSame('9000.00', $second->fresh()->net_amount);
+        $this->assertSame('EDIT-MULTI-NOTE', $first->fresh()->batch_code);
+        $this->assertSame($first->fresh()->batch_code, $second->fresh()->batch_code);
+        $this->assertSame('Pak Nono Baru', $second->fresh()->buyer_name);
+        $this->assertSame('2026-10-16', $second->fresh()->transaction_date->toDateString());
+    }
+
+    public function test_non_positive_weight_and_multi_item_payload_are_rejected(): void
+    {
+        $type = WasteType::create(['name' => 'Kardus']);
+
+        $this->from(route('transactions.create'))
+            ->post(route('transactions.store'), [
+                'buyer_name' => '',
+                'transaction_date' => '2026-10-15',
+                'waste_type_id' => $type->id,
+                'weight_kg' => 0,
+                'unit_price' => 2500,
+                'discount_percent' => 0,
+            ])
+            ->assertRedirect(route('transactions.create'))
+            ->assertSessionHasErrors(['buyer_name', 'weight_kg']);
+
+        $this->post(route('transactions.store'), [
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'items' => [
+                [
+                    'waste_type_id' => $type->id,
+                    'weight_kg' => 2,
+                    'unit_price' => 2500,
+                    'discount_percent' => 0,
+                ],
+                [
+                    'waste_type_id' => $type->id,
+                    'weight_kg' => 0,
                     'discount_percent' => 0,
                 ],
             ],
-        ])->assertRedirect(route('transactions.show', $transaction));
-        $this->assertSame('12000.00', $transaction->fresh()->net_amount);
-        $this->assertDatabaseMissing('waste_transactions', ['id' => $items[1]->id]);
+        ])->assertSessionHasErrors([
+            'items.1.weight_kg',
+            'items.1.unit_price',
+        ]);
 
-        $this->delete(route('transactions.destroy', $transaction))
-            ->assertRedirect(route('transactions.index'));
-        $this->assertDatabaseMissing('waste_transactions', ['id' => $transaction->id]);
         $this->assertSame(0, WasteTransaction::where('direction', 'out')->count());
     }
 
-    public function test_optional_incoming_transactions_do_not_block_outgoing_records(): void
+    public function test_deletion_confirmation_and_single_record_delete_preserve_other_legacy_items(): void
     {
         $type = WasteType::create(['name' => 'Kardus']);
-        $this->post(route('incoming-transactions.store'), [
-            'transaction_date' => '2026-10-14',
-            'supplier_name' => 'Warga',
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 5,
-                'notes' => 'Setoran tambahan',
-            ]],
-        ])->assertRedirect(route('incoming-transactions.index'));
+        $first = $this->createOutgoing($type, ['batch_code' => 'LEGACY-GROUP']);
+        $second = $this->createOutgoing($type, ['batch_code' => 'LEGACY-GROUP']);
 
-        $incoming = WasteTransaction::where('direction', 'in')->sole();
-        $this->post(route('transactions.store'), [
-            'buyer_name' => 'Pak Nono',
-            'transaction_date' => '2026-10-15',
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 2,
-                'unit_price' => 2000,
-                'discount_percent' => 0,
-            ]],
-        ])->assertRedirect();
+        $beforeDelete = $this->get(route('transactions.index'))
+            ->assertOk()
+            ->assertSee('Rp4.000')
+            ->assertSee('data-confirm="Hapus transaksi barang keluar ini?"', false);
+        $this->assertSame(4.0, (float) $beforeDelete->viewData('summary')->total_weight);
 
-        $this->assertDatabaseHas('waste_transactions', ['id' => $incoming->id, 'direction' => 'in']);
-        $this->assertDatabaseHas('waste_transactions', ['direction' => 'out', 'buyer_name' => 'Pak Nono']);
+        $this->delete(route('transactions.destroy', $first))
+            ->assertRedirect(route('transactions.index'));
+
+        $this->assertDatabaseMissing('waste_transactions', ['id' => $first->id]);
+        $this->assertDatabaseHas('waste_transactions', ['id' => $second->id]);
+        $this->assertSame(1, WasteTransaction::where('direction', 'out')->count());
+        $afterDelete = $this->get(route('transactions.index'))
+            ->assertOk()
+            ->assertSee('Rp2.000');
+        $this->assertSame(2.0, (float) $afterDelete->viewData('summary')->total_weight);
     }
 
-    public function test_main_pages_are_available_without_login_and_archived_type_keeps_history(): void
+    public function test_outgoing_records_are_not_blocked_when_incoming_stock_is_empty_or_insufficient(): void
     {
-        $type = WasteType::create(['name' => 'Kardus']);
+        $emptyStockType = WasteType::create(['name' => 'Kardus']);
+        $insufficientStockType = WasteType::create(['name' => 'Beling']);
+
         $this->post(route('transactions.store'), [
             'buyer_name' => 'Pak Nono',
             'transaction_date' => '2026-10-15',
-            'items' => [[
-                'waste_type_id' => $type->id,
-                'weight_kg' => 10,
-                'unit_price' => 2000,
-                'discount_percent' => 5,
-            ]],
+            'waste_type_id' => $emptyStockType->id,
+            'weight_kg' => 5,
+            'unit_price' => 1000,
+            'discount_percent' => 0,
+        ])->assertRedirect(route('transactions.index'));
+
+        WasteTransaction::create([
+            'direction' => 'in',
+            'waste_type_id' => $insufficientStockType->id,
+            'waste_type_name' => $insufficientStockType->name,
+            'weight_kg' => 1,
+            'unit_price' => 0,
+            'discount_percent' => 0,
+            'gross_amount' => 0,
+            'discount_amount' => 0,
+            'net_amount' => 0,
+            'transaction_date' => '2026-10-14',
         ]);
-        $transaction = WasteTransaction::sole();
 
-        $this->put(route('waste-types.update', $type), [
-            'name' => 'Kardus pilihan',
-            'unit' => 'kg',
-            'is_active' => 1,
-        ])->assertRedirect();
-        $this->delete(route('waste-types.destroy', $type->fresh()));
-        $this->assertSoftDeleted('waste_types', ['id' => $type->id]);
+        $this->post(route('transactions.store'), [
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'waste_type_id' => $insufficientStockType->id,
+            'weight_kg' => 5,
+            'unit_price' => 1000,
+            'discount_percent' => 0,
+        ])->assertRedirect(route('transactions.index'));
 
+        $this->assertDatabaseHas('waste_transactions', [
+            'direction' => 'out',
+            'waste_type_id' => $emptyStockType->id,
+            'weight_kg' => 5,
+        ]);
+        $this->assertDatabaseHas('waste_transactions', [
+            'direction' => 'out',
+            'waste_type_id' => $insufficientStockType->id,
+            'weight_kg' => 5,
+        ]);
+    }
+
+    public function test_main_pages_are_available_without_login_and_sprint_two_invoice_detail_is_unavailable(): void
+    {
         foreach ([
             route('dashboard'),
             route('waste-types.index'),
             route('waste-types.create'),
-            route('waste-prices.index'),
-            route('waste-prices.create'),
             route('transactions.index'),
             route('transactions.create'),
             route('incoming-transactions.index'),
@@ -459,8 +440,44 @@ class WasteTransactionTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        $this->get(route('transactions.show', $transaction))
-            ->assertOk()
-            ->assertSee('Kardus');
+        $this->get('/transaksi/1')->assertStatus(405);
+    }
+
+    private function createTypeWithPrice(string $name, float $price, float $discount): WasteType
+    {
+        $type = WasteType::create(['name' => $name, 'unit' => 'kg']);
+        WastePrice::create([
+            'waste_type_id' => $type->id,
+            'buy_price' => $price,
+            'discount_percent' => $discount,
+            'effective_from' => today()->toDateString(),
+        ]);
+
+        return $type;
+    }
+
+    private function createOutgoing(WasteType $type, array $attributes = []): WasteTransaction
+    {
+        $weight = (float) ($attributes['weight_kg'] ?? 2);
+        $price = (float) ($attributes['unit_price'] ?? 1000);
+        $discountPercent = (float) ($attributes['discount_percent'] ?? 0);
+        $gross = round($weight * $price, 2);
+        $discount = round($gross * $discountPercent / 100, 2);
+
+        return WasteTransaction::create(array_merge([
+            'direction' => 'out',
+            'batch_code' => 'test-'.uniqid(),
+            'buyer_name' => 'Pak Nono',
+            'waste_type_id' => $type->id,
+            'waste_type_name' => $type->name,
+            'weight_kg' => $weight,
+            'unit_price' => $price,
+            'discount_percent' => $discountPercent,
+            'gross_amount' => $gross,
+            'discount_amount' => $discount,
+            'net_amount' => round($gross - $discount, 2),
+            'transaction_date' => '2026-10-15',
+            'notes' => null,
+        ], $attributes));
     }
 }

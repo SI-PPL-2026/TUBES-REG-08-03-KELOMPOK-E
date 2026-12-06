@@ -24,11 +24,8 @@
                 <a class="nav-link {{ request()->routeIs('transactions.*') ? 'active' : '' }}" href="{{ route('transactions.index') }}">
                     <span class="nav-cube-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 28 9.5 16 16 4 9.5 16 3Z" fill="#f3d9a7" stroke="currentColor" stroke-linejoin="round"/><path d="M4 9.5 16 16v13L4 22.5v-13Z" fill="#8bb792" stroke="currentColor" stroke-linejoin="round"/><path d="M28 9.5 16 16v13l12-6.5v-13Z" fill="#c6a674" stroke="currentColor" stroke-linejoin="round"/><path d="M16 26v-6m-2.5 2.5L16 20l2.5 2.5" fill="none" stroke="#fffefa" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg></span> Pencatatan barang keluar
                 </a>
-                <a class="nav-link {{ request()->routeIs('waste-types.*', 'waste-prices.*') ? 'active' : '' }}" href="{{ route('waste-types.index') }}">
+                <a class="nav-link {{ request()->routeIs('waste-types.*') ? 'active' : '' }}" href="{{ route('waste-types.index') }}">
                     <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v8.5M8 5.2l8 4.5"/></svg></span> Pengelolaan data barang
-                </a>
-                <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
-                    <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 20V4m0 16h17"/><path d="M8 15v-4m5 4V7m5 8v-6"/></svg></span> Laporan dan rekapitulasi
                 </a>
             </nav>
             <div class="sidebar-note">
@@ -70,19 +67,10 @@
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Pencatatan Barang Keluar</strong></div>
                     <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
                 </header>
-            @elseif (request()->routeIs('waste-types.*', 'waste-prices.*'))
+            @elseif (request()->routeIs('waste-types.*'))
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
-                    <div class="dashboard-breadcrumb">
-                        <span>Data barang</span><span aria-hidden="true">›</span>
-                        <strong>{{ request()->routeIs('waste-prices.*') ? 'Harga Barang' : 'Pengelolaan Data Barang' }}</strong>
-                    </div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
-                </header>
-            @elseif (request()->routeIs('reports.*'))
-                <header class="topbar dashboard-topbar">
-                    <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
-                    <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Laporan dan Rekapitulasi</strong></div>
+                    <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Pengelolaan Data Barang</strong></div>
                     <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
                 </header>
             @elseif (request()->routeIs('settings.*', 'help.*'))

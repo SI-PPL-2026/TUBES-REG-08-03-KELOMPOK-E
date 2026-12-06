@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\WasteType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -22,7 +23,13 @@ class WasteTypeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $type = WasteType::create($this->validated($request));
+        $data = $this->validated($request);
+        $type = DB::transaction(function () use ($data): WasteType {
+            $type = WasteType::create($data);
+            $this->saveCurrentPrice($type, $data);
+
+            return $type;
+        });
 
         return redirect()->route('waste-types.index', ['edit' => $type->id])
             ->with('success', 'Jenis barang berhasil ditambahkan.');
@@ -38,7 +45,12 @@ class WasteTypeController extends Controller
     public function update(Request $request, int $wasteType): RedirectResponse
     {
         $type = WasteType::withTrashed()->findOrFail($wasteType);
-        $type->update($this->validated($request, $type));
+        $data = $this->validated($request, $type);
+
+        DB::transaction(function () use ($type, $data): void {
+            $type->update($data);
+            $this->saveCurrentPrice($type, $data);
+        });
 
         return redirect()->route('waste-types.index', [
             'edit' => $type->id,
@@ -77,6 +89,7 @@ class WasteTypeController extends Controller
 
         $search = trim((string) $request->query('search', ''));
         $query = WasteType::withTrashed()
+            ->with('currentPrice')
             ->withCount('transactions')
             ->orderBy('name');
 
@@ -93,7 +106,9 @@ class WasteTypeController extends Controller
         $types = $query->paginate(12)->withQueryString();
 
         if (! $selectedType && $request->filled('edit')) {
-            $selectedType = WasteType::withTrashed()->findOrFail($request->query('edit'));
+            $selectedType = WasteType::withTrashed()
+                ->with('currentPrice')
+                ->findOrFail($request->query('edit'));
         }
 
         $selectedType ??= $types->first() ?? new WasteType(['unit' => 'kg', 'is_active' => true]);
@@ -103,6 +118,7 @@ class WasteTypeController extends Controller
             'type' => $selectedType,
             'status' => $status,
             'search' => $search,
+            'currentPrice' => $selectedType->priceAt(today()),
             'counts' => [
                 'all' => WasteType::withTrashed()->count(),
                 'active' => WasteType::where('is_active', true)->count(),
@@ -116,8 +132,32 @@ class WasteTypeController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('waste_types', 'name')->ignore($type?->id)],
             'unit' => ['required', Rule::in(['kg'])],
+            'buy_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'discount_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
+        ]);
+    }
+
+    private function saveCurrentPrice(WasteType $type, array $data): void
+    {
+        $price = $type->prices()
+            ->whereDate('effective_from', today()->toDateString())
+            ->first();
+
+        if ($price) {
+            $price->update([
+                'buy_price' => $data['buy_price'],
+                'discount_percent' => $data['discount_percent'],
+            ]);
+
+            return;
+        }
+
+        $type->prices()->create([
+            'buy_price' => $data['buy_price'],
+            'discount_percent' => $data['discount_percent'],
+            'effective_from' => today()->toDateString(),
         ]);
     }
 }

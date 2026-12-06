@@ -9,7 +9,6 @@
             <h1>Pengelolaan Data Barang</h1>
         </div>
         <div class="master-heading-actions">
-            <a class="master-text-link" href="{{ route('waste-prices.index') }}">Harga barang <span aria-hidden="true">→</span></a>
             <a class="button button-primary" href="{{ route('waste-types.create') }}">＋ Tambah jenis barang</a>
         </div>
     </div>
@@ -18,7 +17,7 @@
         <strong aria-hidden="true">i</strong>
         <div>
             <b>Satu jenis, pencatatan yang konsisten.</b>
-            <p>Kelola nama, satuan, dan status barang di sini. Harga serta potongan diatur terpisah pada halaman Harga Barang.</p>
+            <p>Kelola nama jenis barang, harga acuan per kg, dan potongan default. Perubahan master tidak mengubah transaksi yang sudah tersimpan.</p>
         </div>
     </div>
 
@@ -54,14 +53,15 @@
                 <div class="table-wrap master-table-wrap">
                     <table class="master-table">
                         <thead>
-                            <tr><th>Kode</th><th>Jenis barang</th><th>Satuan</th><th>Status</th><th>Aksi</th></tr>
+                    <tr><th>Kode</th><th>Jenis barang</th><th>Harga acuan / kg</th><th>Potongan default</th><th>Status</th><th>Aksi</th></tr>
                         </thead>
                         <tbody>
                         @foreach ($types as $rowType)
                             <tr class="{{ $type->exists && $type->id === $rowType->id ? 'selected' : '' }}">
                                 <td class="master-code">{{ $rowType->code }}</td>
                                 <td class="primary-cell">{{ $rowType->name }}</td>
-                                <td>{{ $rowType->unit ?: 'kg' }}</td>
+                                <td>{{ $rowType->currentPrice ? 'Rp'.number_format((float) $rowType->currentPrice->buy_price, 0, ',', '.') : 'Rp0' }}</td>
+                                <td>{{ $rowType->currentPrice ? number_format((float) $rowType->currentPrice->discount_percent, 2, ',', '.').'%' : '0%' }}</td>
                                 <td>
                                     @if ($rowType->trashed())
                                         <span class="badge badge-gray">Diarsipkan</span>
@@ -86,15 +86,7 @@
         </section>
 
         <aside class="master-side-column">
-            @include('waste-types.partials.form', ['type' => $type])
-
-            @if ($type->exists)
-                <section class="panel master-price-shortcut">
-                    <h2>Ingin mengubah harga?</h2>
-                    <p>Atur harga barang per kg dan potongan berdasarkan tanggal berlaku pada halaman Harga Barang.</p>
-                    <a class="master-row-link" href="{{ route('waste-prices.index', ['waste_type' => $type->id]) }}">Buka harga barang <span aria-hidden="true">→</span></a>
-                </section>
-            @endif
+            @include('waste-types.partials.form', ['type' => $type, 'currentPrice' => $currentPrice])
         </aside>
     </div>
 
