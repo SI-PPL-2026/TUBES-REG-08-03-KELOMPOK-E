@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 Route::get('/dashboard', DashboardController::class)->name('dashboard');
+Route::get('/dashboard/ringkasan', [DashboardController::class, 'summary'])->name('dashboard.summary');
 Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');
 Route::get('/pusat-bantuan', [HelpController::class, 'index'])->name('help.index');
 
