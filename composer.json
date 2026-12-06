@@ -1,7 +1,7 @@
 {
     "name": "ksm-kedung-randu/pencatatan-sampah",
     "type": "project",
-    "description": "Sistem pencatatan barang dan transaksi sampah KSM Kedung Randu",
+    "description": "Sistem umum pencatatan barang dan transaksi",
     "keywords": ["laravel", "ksm", "sampah"],
     "license": "MIT",
     "require": {

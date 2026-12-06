@@ -3,7 +3,7 @@
 @section('title', 'Pengeluaran')
 
 @section('content')
-    <div class="page-heading"><div><p class="eyebrow">KEUANGAN KSM</p><h1>Pengeluaran operasional</h1><p class="page-description">Catat biaya kegiatan agar rekap keuangan lebih lengkap.</p></div><a class="button button-primary" href="{{ route('expenses.create') }}">＋ Catat pengeluaran</a></div>
+    <div class="page-heading"><div><p class="eyebrow">KEUANGAN</p><h1>Pengeluaran operasional</h1><p class="page-description">Catat biaya kegiatan agar rekap keuangan lebih lengkap.</p></div><a class="button button-primary" href="{{ route('expenses.create') }}">＋ Catat pengeluaran</a></div>
     @if ($expenses->isEmpty())
         <div class="panel empty-state"><span>−</span><strong>Belum ada pengeluaran</strong><p>Catat pengeluaran operasional jika sudah ada.</p><a class="button button-primary" href="{{ route('expenses.create') }}">Catat pengeluaran</a></div>
     @else

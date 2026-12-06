@@ -1,4 +1,4 @@
-# Sistem Pencatatan KSM Kedung Randu
+# Sistem Pengelolaan Barang
 
 Aplikasi Laravel untuk mencatat jenis sampah, penimbangan barang keluar, dan barang masuk opsional. Halaman utama dapat dibuka langsung tanpa login. Antarmuka menggunakan bahasa Indonesia dan warna hijau lembut.
 
@@ -50,13 +50,33 @@ Untuk memakai Apache, arahkan konfigurasi situs ke folder `public`, bukan ke aka
 ### Tahap 1 - Sprint 01 (PBI-01 sampai PBI-13)
 
 - Beranda langsung terbuka tanpa halaman login.
-- CRUD jenis sampah dengan nama wajib dan unik, harga acuan per kg, serta potongan default. Perubahan harga berlaku mulai tanggal perubahan dan tidak mengubah nominal transaksi lama.
-- Pencatatan penjualan satu jenis sampah per transaksi, termasuk tanggal, nama pembeli, berat, harga per kg, potongan, subtotal bersih, dan keterangan.
+- Pengelolaan data barang dengan nama wajib dan unik, satuan, status aktif, serta arsip/pemulihan barang. Pengaturan jenis barang dipisahkan dari harga.
+- Halaman Harga Barang untuk menambahkan dan mengubah harga serta potongan berdasarkan tanggal berlaku, lengkap dengan riwayat harga. Perubahan harga tidak mengubah nominal transaksi lama.
+- Pencatatan barang keluar untuk satu atau beberapa jenis sampah dalam satu transaksi, termasuk tanggal, tujuan/penerima, berat, harga per kg, potongan, subtotal bersih, dan keterangan per jenis.
 - Harga serta potongan default terisi saat jenis dipilih, tetap dapat diubah per transaksi, dan total dihitung kembali di server saat disimpan.
-- Riwayat penjualan dapat dibuka, diubah, dan dihapus. Perubahan atau pengarsipan jenis sampah tidak mengubah nama jenis pada catatan lama.
-- Pencatatan barang masuk tersedia secara terpisah dan tidak menjadi syarat untuk menyimpan penjualan.
+- Riwayat barang keluar dikelompokkan per transaksi dan dapat dibuka, diubah, dicetak, atau dihapus sebagai satu transaksi. Perubahan atau pengarsipan jenis sampah tidak mengubah nama jenis pada catatan lama.
+- Stok tersedia tampil sebagai informasi, bukan kunci transaksi. Barang keluar tetap dapat dicatat saat stok masuk 0 kg atau saat berat keluar melebihi stok tercatat.
+- Pencatatan setoran barang masuk bersifat opsional. Satu setoran dapat memuat beberapa jenis sampah, harga mengikuti daftar harga pada tanggal transaksi, dan seluruh rincian dapat diubah atau dihapus sebagai satu setoran tanpa mengunci transaksi keluar.
+- Form setoran dimulai kosong dengan berat dan nilai Rp0; tidak ada transaksi contoh yang ditambahkan.
 
 Nominal bersih dihitung dengan rumus `(berat × harga per kg) - (berat × harga per kg × potongan / 100)`. Nilai yang disimpan di basis data merupakan hasil perhitungan server, bukan hanya hasil tampilan peramban.
+
+### Tambahan dashboard dari mockup
+
+- Dashboard menghitung berat, jumlah transaksi, nilai bersih, grafik mingguan, dan rekap jenis dari transaksi keluar yang tersimpan untuk bulan terpilih.
+- Bulan dapat dipilih untuk menyaring ringkasan dan mengunduh rekap CSV. Bulan tanpa transaksi menampilkan nilai 0; aplikasi tidak mengisi angka contoh.
+
+### Laporan dan rekapitulasi
+
+- Filter laporan berdasarkan bulan, jenis barang, arus masuk/keluar, dan tampilan bulanan atau harian.
+- Ringkasan menampilkan nilai kotor, total potongan, nilai bersih, total berat, dan jumlah transaksi; tab menyediakan rekap serta rincian transaksi.
+- Laporan yang sedang difilter dapat diunduh sebagai berkas Excel (`.xlsx`) dan PDF. Kedua ekspor hanya berisi transaksi tersimpan dan tetap menghasilkan ringkasan nol jika belum ada data.
+
+### Pengaturan dan bantuan
+
+- Pengaturan menyimpan preferensi arus serta tampilan rekap default untuk seluruh pengguna sistem; filter tetap dapat diubah dari halaman laporan.
+- Pusat bantuan menyediakan panduan singkat yang dapat dicari untuk pencatatan masuk/keluar, pengelolaan barang, dan ekspor laporan.
+- Sistem tidak menyediakan manajemen pengguna atau halaman login.
 
 ## Pengujian
 

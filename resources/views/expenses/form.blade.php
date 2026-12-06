@@ -3,7 +3,7 @@
 @section('title', $expense->exists ? 'Ubah pengeluaran' : 'Catat pengeluaran')
 
 @section('content')
-    <div class="page-heading"><div><p class="eyebrow">KEUANGAN KSM</p><h1>{{ $expense->exists ? 'Ubah pengeluaran' : 'Catat pengeluaran' }}</h1><p class="page-description">Masukkan tanggal, uraian, dan jumlah pengeluaran.</p></div><a class="button button-outline" href="{{ route('expenses.index') }}">← Kembali</a></div>
+    <div class="page-heading"><div><p class="eyebrow">KEUANGAN</p><h1>{{ $expense->exists ? 'Ubah pengeluaran' : 'Catat pengeluaran' }}</h1><p class="page-description">Masukkan tanggal, uraian, dan jumlah pengeluaran.</p></div><a class="button button-outline" href="{{ route('expenses.index') }}">← Kembali</a></div>
     <form class="panel form-panel" method="POST" action="{{ $expense->exists ? route('expenses.update', $expense) : route('expenses.store') }}">
         @csrf
         @if ($expense->exists) @method('PUT') @endif

@@ -2,105 +2,122 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\WastePrice;
 use App\Models\WasteType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WasteTypeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('waste-types.index', [
-            'types' => WasteType::with('currentPrice')->withCount('transactions')->orderBy('name')->paginate(12),
-        ]);
+        return $this->page($request);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('waste-types.form', [
-            'type' => new WasteType,
-            'price' => new WastePrice,
-        ]);
+        return $this->page($request, new WasteType(['unit' => 'kg', 'is_active' => true]));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
-        $price = [
-            'buy_price' => $data['buy_price'],
-            'discount_percent' => $data['discount_percent'],
-        ];
-        unset($data['buy_price'], $data['discount_percent']);
+        $type = WasteType::create($this->validated($request));
 
-        DB::transaction(function () use ($data, $price): void {
-            $type = WasteType::create($data);
-            $this->saveDefaultPrice($type, $price);
-        });
-
-        return redirect()->route('waste-types.index')->with('success', 'Jenis sampah berhasil ditambahkan.');
+        return redirect()->route('waste-types.index', ['edit' => $type->id])
+            ->with('success', 'Jenis barang berhasil ditambahkan.');
     }
 
-    public function edit(WasteType $wasteType): View
+    public function edit(Request $request, int $wasteType): View
     {
-        return view('waste-types.form', [
-            'type' => $wasteType,
-            'price' => $wasteType->currentPrice ?? new WastePrice,
+        $type = WasteType::withTrashed()->findOrFail($wasteType);
+
+        return $this->page($request, $type);
+    }
+
+    public function update(Request $request, int $wasteType): RedirectResponse
+    {
+        $type = WasteType::withTrashed()->findOrFail($wasteType);
+        $type->update($this->validated($request, $type));
+
+        return redirect()->route('waste-types.index', [
+            'edit' => $type->id,
+            'status' => $type->trashed() ? 'archived' : 'all',
+        ])->with('success', 'Data barang berhasil diperbarui.');
+    }
+
+    public function destroy(int $wasteType): RedirectResponse
+    {
+        $type = WasteType::findOrFail($wasteType);
+        $type->delete();
+
+        return redirect()->route('waste-types.index', [
+            'edit' => $type->id,
+            'status' => 'archived',
+        ])->with('success', 'Jenis barang diarsipkan. Riwayat transaksi tetap tersimpan.');
+    }
+
+    public function restore(int $wasteType): RedirectResponse
+    {
+        $type = WasteType::onlyTrashed()->findOrFail($wasteType);
+        $type->restore();
+
+        return redirect()->route('waste-types.index', [
+            'edit' => $type->id,
+            'status' => 'all',
+        ])->with('success', 'Jenis barang berhasil dipulihkan.');
+    }
+
+    private function page(Request $request, ?WasteType $selectedType = null): View
+    {
+        $status = $request->query('status', 'all');
+        if (! in_array($status, ['all', 'active', 'archived'], true)) {
+            $status = 'all';
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        $query = WasteType::withTrashed()
+            ->withCount('transactions')
+            ->orderBy('name');
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%'.$search.'%');
+        }
+
+        if ($status === 'active') {
+            $query->whereNull('deleted_at')->where('is_active', true);
+        } elseif ($status === 'archived') {
+            $query->onlyTrashed();
+        }
+
+        $types = $query->paginate(12)->withQueryString();
+
+        if (! $selectedType && $request->filled('edit')) {
+            $selectedType = WasteType::withTrashed()->findOrFail($request->query('edit'));
+        }
+
+        $selectedType ??= $types->first() ?? new WasteType(['unit' => 'kg', 'is_active' => true]);
+
+        return view('waste-types.index', [
+            'types' => $types,
+            'type' => $selectedType,
+            'status' => $status,
+            'search' => $search,
+            'counts' => [
+                'all' => WasteType::withTrashed()->count(),
+                'active' => WasteType::where('is_active', true)->count(),
+                'archived' => WasteType::onlyTrashed()->count(),
+            ],
         ]);
-    }
-
-    public function update(Request $request, WasteType $wasteType): RedirectResponse
-    {
-        $data = $this->validated($request, $wasteType);
-        $price = [
-            'buy_price' => $data['buy_price'],
-            'discount_percent' => $data['discount_percent'],
-        ];
-        unset($data['buy_price'], $data['discount_percent']);
-
-        DB::transaction(function () use ($data, $price, $wasteType): void {
-            $wasteType->update($data);
-            $this->saveDefaultPrice($wasteType, $price);
-        });
-
-        return redirect()->route('waste-types.index')->with('success', 'Jenis sampah berhasil diperbarui.');
-    }
-
-    public function destroy(WasteType $wasteType): RedirectResponse
-    {
-        $wasteType->delete();
-
-        return redirect()->route('waste-types.index')->with('success', 'Jenis sampah dihapus dari daftar aktif. Riwayat transaksi tetap tersimpan.');
     }
 
     private function validated(Request $request, ?WasteType $type = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('waste_types', 'name')->ignore($type?->id)],
+            'unit' => ['required', Rule::in(['kg'])],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
-            'buy_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
-            'discount_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-        ]);
-    }
-
-    private function saveDefaultPrice(WasteType $type, array $price): void
-    {
-        $effectiveFrom = today()->toDateString();
-        $currentPrice = $type->prices()->whereDate('effective_from', $effectiveFrom)->first();
-
-        if ($currentPrice) {
-            $currentPrice->update($price);
-
-            return;
-        }
-
-        $type->prices()->create([
-            ...$price,
-            'effective_from' => $effectiveFrom,
         ]);
     }
 }

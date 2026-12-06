@@ -1,57 +1,131 @@
 @extends('layouts.app')
 
-@section('title', 'Beranda')
+@section('title', 'Dashboard')
 
 @section('content')
-    <div class="page-heading">
+    <div class="dashboard-heading">
         <div>
-            <p class="eyebrow">RINGKASAN KEGIATAN</p>
-            <h1>Beranda</h1>
-            <p class="page-description">Mulai pencatatan barang KSM Kedung Randu dari halaman ini.</p>
+            <p class="eyebrow">RINGKASAN BULANAN</p>
+            <h1>Dashboard</h1>
         </div>
-        <a class="button button-primary" href="{{ route('transactions.create') }}">Catat penjualan</a>
+        <div class="dashboard-actions">
+            <form class="month-filter" method="GET" action="{{ route('dashboard') }}">
+                <label class="sr-only" for="dashboard-month">Pilih bulan laporan</label>
+                <input id="dashboard-month" type="month" name="month" value="{{ $monthValue }}">
+                <button class="button button-outline" type="submit">Tampilkan</button>
+            </form>
+            <a class="button button-primary" href="{{ route('incoming-transactions.create') }}">
+                <span aria-hidden="true">＋</span> Catat sampah masuk
+            </a>
+        </div>
     </div>
 
-    <div class="stat-grid">
-        <article class="stat-card">
-            <span class="stat-icon mint" aria-hidden="true">J</span>
-            <div><p>Jenis sampah aktif</p><strong>{{ number_format($typeCount, 0, ',', '.') }}</strong><small>jenis tersedia</small></div>
+    <section class="dashboard-stat-grid" aria-label="Ringkasan {{ $monthLabel }}">
+        <article class="dashboard-stat-card">
+            <p>Total sampah terkumpul</p>
+            <strong>{{ rtrim(rtrim(number_format($stats['total_weight'], 1, ',', '.'), '0'), ',') }}<small> kg</small></strong>
+            <small>
+                @if ($stats['weight_change_percent'] === null)
+                    {{ $stats['total_weight'] > 0 ? 'Belum ada pembanding' : 'Belum ada data bulan lalu' }}
+                @else
+                    {{ $stats['weight_change_percent'] > 0 ? '↑' : ($stats['weight_change_percent'] < 0 ? '↓' : '→') }}
+                    {{ number_format(abs($stats['weight_change_percent']), 1, ',', '.') }}% dari {{ $previousMonthLabel }}
+                @endif
+            </small>
         </article>
-    </div>
+        <article class="dashboard-stat-card">
+            <p>Transaksi tercatat</p>
+            <strong>{{ number_format($stats['transaction_count'], 0, ',', '.') }}<small> transaksi</small></strong>
+            <small>Dari {{ number_format($stats['type_count'], 0, ',', '.') }} jenis sampah</small>
+        </article>
+        <article class="dashboard-stat-card dashboard-stat-card-dark">
+            <p>Total nilai bersih</p>
+            <strong>Rp{{ number_format($stats['total_net'], 0, ',', '.') }}</strong>
+            <small>Setelah potongan per jenis</small>
+        </article>
+    </section>
 
-    <section class="panel">
-        <div class="panel-heading">
-            <div><h2>Penimbangan keluar terbaru</h2><p>Riwayat transaksi yang baru dicatat</p></div>
-            <a class="text-link" href="{{ route('transactions.index') }}">Lihat riwayat</a>
-        </div>
-        @if ($latestTransactions->isEmpty())
-            <div class="empty-state"><span aria-hidden="true">K</span><strong>Belum ada transaksi keluar</strong><p>Catat penjualan pertama untuk mulai mengisi riwayat.</p><a class="button button-soft" href="{{ route('transactions.create') }}">Catat penjualan</a></div>
-        @else
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Tanggal</th><th>Pembeli</th><th>Jenis sampah</th><th>Berat</th><th>Total bersih</th></tr></thead>
-                    <tbody>
-                    @foreach ($latestTransactions as $transaction)
-                        <tr>
-                            <td>{{ $transaction->transaction_date->format('d/m/Y') }}</td>
-                            <td>{{ $transaction->buyer_name ?: 'Tidak tercatat' }}</td>
-                            <td>{{ $transaction->waste_type_name }}</td>
-                            <td>{{ number_format((float) $transaction->weight_kg, 2, ',', '.') }} kg</td>
-                            <td class="amount">Rp{{ number_format((float) $transaction->net_amount, 0, ',', '.') }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+    <section class="dashboard-content-grid">
+        <article class="panel weekly-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Sampah terkumpul</h2>
+                    <p>Distribusi berat setiap minggu di bulan {{ $monthLabel }}</p>
+                </div>
+                <strong class="panel-total">{{ rtrim(rtrim(number_format($stats['total_weight'], 1, ',', '.'), '0'), ',') }} kg</strong>
             </div>
-        @endif
+            <div class="weekly-chart" role="img" aria-label="Grafik berat transaksi keluar per minggu">
+                @foreach ($weeklyWeights as $week)
+                    <div class="weekly-column">
+                        <span class="weekly-value">{{ rtrim(rtrim(number_format($week['weight'], 1, ',', '.'), '0'), ',') }} kg</span>
+                        <div class="weekly-bar-track">
+                            <span class="weekly-bar {{ $week['weight'] === $maxWeeklyWeight && $week['weight'] > 0 ? 'weekly-bar-highlight' : '' }}"
+                                style="height: {{ $maxWeeklyWeight > 0 ? ($week['weight'] / $maxWeeklyWeight * 100) : 0 }}%"
+                                aria-label="{{ $week['label'] }}: {{ $week['weight'] }} kg"></span>
+                        </div>
+                        <span class="weekly-label">{{ $week['label'] }}</span>
+                    </div>
+                @endforeach
+            </div>
+        </article>
+
+        <aside class="panel popular-panel">
+            <p class="eyebrow">PILIHAN TERBANYAK</p>
+            @if ($popularType)
+                <h2>{{ $popularType['name'] }} memimpin bulan ini.</h2>
+                <strong class="popular-weight">{{ rtrim(rtrim(number_format($popularType['total_weight'], 1, ',', '.'), '0'), ',') }} kg</strong>
+                <p class="popular-share">
+                    {{ $stats['total_weight'] > 0 ? number_format($popularType['total_weight'] / $stats['total_weight'] * 100, 1, ',', '.') : '0' }}% dari total berat
+                </p>
+            @else
+                <h2>Belum ada jenis sampah teratas.</h2>
+                <strong class="popular-weight">0 kg</strong>
+                <p class="popular-share">0% dari total berat</p>
+            @endif
+        </aside>
     </section>
 
-    <section class="quick-actions">
-        <h2>Menu cepat</h2>
-        <div class="quick-grid">
-            <a href="{{ route('transactions.create') }}"><span aria-hidden="true">K</span><strong>Catat penjualan</strong><small>Masukkan penimbangan barang keluar</small></a>
-            <a href="{{ route('incoming-transactions.create') }}"><span aria-hidden="true">M</span><strong>Catat barang masuk</strong><small>Catatan masuk tersedia bila diperlukan</small></a>
-            <a href="{{ route('waste-types.index') }}"><span aria-hidden="true">J</span><strong>Kelola jenis sampah</strong><small>Atur harga acuan dan potongan default</small></a>
+    <section class="panel recap-panel" id="rekap-bulanan">
+        <div class="panel-heading">
+            <div>
+                <h2>Rekap per jenis sampah</h2>
+                <p>Akumulasi transaksi keluar · {{ $monthLabel }}</p>
+            </div>
+            <a class="button button-outline" href="{{ route('dashboard.export', ['month' => $monthValue]) }}">
+                <span aria-hidden="true">↓</span> Unduh laporan
+            </a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Jenis sampah</th><th>Jumlah transaksi</th><th>Total berat</th><th>Nilai bersih</th></tr>
+                </thead>
+                <tbody>
+                    @forelse ($recapRows as $row)
+                        <tr>
+                            <td class="primary-cell">{{ $row['name'] }}</td>
+                            <td>{{ number_format($row['transaction_count'], 0, ',', '.') }} transaksi</td>
+                            <td>{{ rtrim(rtrim(number_format($row['total_weight'], 1, ',', '.'), '0'), ',') }} kg</td>
+                            <td class="amount">Rp{{ number_format($row['total_net'], 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="dashboard-empty-cell">Belum ada jenis sampah atau transaksi untuk bulan ini.</td></tr>
+                    @endforelse
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th>Total bulan ini</th>
+                        <th>{{ number_format($stats['transaction_count'], 0, ',', '.') }} transaksi</th>
+                        <th>{{ rtrim(rtrim(number_format($stats['total_weight'], 1, ',', '.'), '0'), ',') }} kg</th>
+                        <th>Rp{{ number_format($stats['total_net'], 0, ',', '.') }}</th>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
     </section>
+
+    <div class="dashboard-footnote">
+        <span>Ringkasan dihitung dari transaksi keluar yang tersimpan.</span>
+        <span>Terakhir diperbarui {{ now()->translatedFormat('d M Y, H:i') }}</span>
+    </div>
 @endsection

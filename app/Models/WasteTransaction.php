@@ -10,6 +10,7 @@ class WasteTransaction extends Model
     protected $fillable = [
         'customer_id',
         'direction',
+        'batch_code',
         'supplier_name',
         'buyer_name',
         'waste_type_id',

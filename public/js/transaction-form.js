@@ -22,8 +22,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     typeSelect.addEventListener('change', async () => {
         const typeId = typeSelect.value;
+        price.value = '';
+        discount.value = '';
+        updateTotal();
+
         if (!typeId) {
-            updateTotal();
+            status.textContent = '';
             return;
         }
 
