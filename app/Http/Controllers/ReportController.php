@@ -33,6 +33,11 @@ class ReportController extends Controller
 
     public function excel(Request $request, ReportFileBuilder $files): StreamedResponse
     {
+        $request->merge([
+            'direction' => 'out',
+            'grouping' => 'monthly',
+            'tab' => 'types',
+        ]);
         $report = $this->report($request, includeTransactions: true);
         $filename = 'laporan-rekap-'.$report['filters']['month'].'.xlsx';
         $content = $files->excel($report);

@@ -8,6 +8,9 @@
             <p class="eyebrow">RINGKASAN PER PERIODE</p>
             <h1>Laporan dan Rekapitulasi</h1>
         </div>
+        <div class="report-export-actions">
+            <a class="button button-primary" href="{{ route('reports.excel', $filters) }}"><span aria-hidden="true">↓</span> Unduh Excel</a>
+        </div>
     </div>
 
     <form class="panel report-filter-panel" method="GET" action="{{ route('reports.index') }}">

@@ -43,6 +43,18 @@
                 <p>Pilih satu tanggal dan isi nama pembeli, lalu gunakan Tambah baris item untuk menambahkan jenis barang lain. Harga, potongan, dan subtotal dihitung per item; Grand total menjumlahkan seluruh subtotal nota.</p>
             </details>
             <details data-help-item>
+                <summary>Bagaimana menggabungkan transaksi menjadi satu nota?</summary>
+                <p>Pada riwayat barang keluar, centang minimal dua transaksi milik pembeli yang sama pada tanggal yang sama, lalu pilih Gabungkan pilihan.</p>
+            </details>
+            <details data-help-item>
+                <summary>Bagaimana mencetak nota penjualan?</summary>
+                <p>Pilih Nota pada riwayat barang keluar, lalu pilih Cetak nota. Dialog cetak browser juga dapat digunakan untuk menyimpan sebagai PDF.</p>
+            </details>
+            <details data-help-item>
+                <summary>Bagaimana mengunduh laporan Excel?</summary>
+                <p>Pilih bulan dan jenis barang pada Laporan dan rekapitulasi, terapkan filter, lalu pilih Unduh Excel untuk mengunduh rincian penjualan sesuai filter.</p>
+            </details>
+            <details data-help-item>
                 <summary>Di mana mengubah jenis barang dan harga?</summary>
                 <p>Buka Pengelolaan data barang untuk menambah atau mengubah nama, harga acuan per kg, dan potongan default.</p>
             </details>

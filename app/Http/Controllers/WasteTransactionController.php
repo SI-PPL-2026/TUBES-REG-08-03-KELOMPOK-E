@@ -105,6 +105,43 @@ class WasteTransactionController extends Controller
             ->with('success', 'Nota barang keluar berhasil diperbarui. Grand total: '.$this->formatRupiah($grandTotal).'.');
     }
 
+    public function invoiceSelected(Request $request): View
+    {
+        $validated = $request->validate([
+            'transaction_ids' => ['required', 'array', 'min:2', 'max:100'],
+            'transaction_ids.*' => ['required', 'integer', 'distinct', 'exists:waste_transactions,id'],
+        ]);
+        $items = WasteTransaction::query()
+            ->where('direction', 'out')
+            ->whereIn('id', $validated['transaction_ids'])
+            ->orderBy('id')
+            ->get();
+
+        if ($items->count() !== count($validated['transaction_ids'])) {
+            throw ValidationException::withMessages([
+                'transaction_ids' => 'Pilih hanya transaksi barang keluar.',
+            ]);
+        }
+
+        return $this->invoiceView($items);
+    }
+
+    public function invoice(WasteTransaction $wasteTransaction): View
+    {
+        abort_unless($wasteTransaction->direction === 'out', 404);
+
+        $query = WasteTransaction::query()->where('direction', 'out');
+        if ($wasteTransaction->batch_code) {
+            $query->where('batch_code', $wasteTransaction->batch_code)
+                ->where('buyer_name', $wasteTransaction->buyer_name)
+                ->whereDate('transaction_date', $wasteTransaction->transaction_date);
+        } else {
+            $query->whereKey($wasteTransaction->id);
+        }
+
+        return $this->invoiceView($query->orderBy('id')->get());
+    }
+
     public function destroy(WasteTransaction $wasteTransaction): RedirectResponse
     {
         abort_unless($wasteTransaction->direction === 'out', 404);
@@ -113,6 +150,30 @@ class WasteTransactionController extends Controller
 
         return redirect()->route('transactions.index')
             ->with('success', 'Pencatatan barang keluar berhasil dihapus.');
+    }
+
+    /**
+     * @param  Collection<int, WasteTransaction>  $items
+     */
+    private function invoiceView(Collection $items): View
+    {
+        $first = $items->first();
+        abort_if(! $first, 404);
+        $transactionDate = $first->transaction_date->toDateString();
+
+        if ($items->contains(fn (WasteTransaction $item): bool => $item->buyer_name !== $first->buyer_name
+            || $item->transaction_date->toDateString() !== $transactionDate)) {
+            throw ValidationException::withMessages([
+                'transaction_ids' => 'Gabungkan transaksi dengan pembeli dan tanggal yang sama.',
+            ]);
+        }
+
+        return view('transactions.invoice', [
+            'items' => $items,
+            'buyerName' => $first->buyer_name,
+            'transactionDate' => $first->transaction_date,
+            'grandTotal' => round($items->sum(fn (WasteTransaction $item): float => (float) $item->net_amount), 2),
+        ]);
     }
 
     private function validated(Request $request): array

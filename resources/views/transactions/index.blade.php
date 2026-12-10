@@ -3,6 +3,13 @@
 @section('title', 'Barang keluar')
 
 @section('content')
+    @if ($errors->any())
+        <div class="alert alert-error" role="alert">
+            <strong>Periksa pilihan transaksi.</strong>
+            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
+    @endif
+
     <div class="incoming-page-heading">
         <div>
             <p class="eyebrow">RIWAYAT PENIMBANGAN</p>
@@ -47,10 +54,20 @@
             <div class="panel-heading">
                 <div><h2>Riwayat transaksi keluar</h2><p>{{ number_format($transactions->total(), 0, ',', '.') }} transaksi</p></div>
             </div>
+            <form id="selected-invoice-form" method="POST" action="{{ route('transactions.invoice.selected') }}" class="sr-only">
+                @csrf
+            </form>
+            <div class="invoice-selection-toolbar">
+                <p>Pilih minimal 2 transaksi dengan pembeli dan tanggal yang sama untuk dirangkum sebagai satu nota.</p>
+                <button class="button button-outline" type="submit" form="selected-invoice-form" data-selected-invoice-submit disabled>
+                    Gabungkan pilihan <span data-selected-invoice-count>(0)</span>
+                </button>
+            </div>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
+                            <th><span class="sr-only">Pilih</span></th>
                             <th>Tanggal</th>
                             <th>Nama pembeli / pengepul</th>
                             <th>Jenis barang</th>
@@ -64,17 +81,24 @@
                     </thead>
                     <tbody>
                     @foreach ($transactions as $transaction)
-                        <tr>
+                        <tr data-invoice-row
+                            data-invoice-buyer="{{ $transaction->buyer_name }}"
+                            data-invoice-date="{{ $transaction->transaction_date->toDateString() }}">
+                            <td>
+                                <input type="checkbox" name="transaction_ids[]" value="{{ $transaction->id }}"
+                                    form="selected-invoice-form" aria-label="Pilih transaksi {{ $transaction->waste_type_name }} untuk nota">
+                            </td>
                             <td>{{ $transaction->transaction_date->format('d/m/Y') }}</td>
                             <td class="primary-cell">{{ $transaction->buyer_name }}</td>
                             <td>{{ $transaction->waste_type_name }}</td>
-                            <td>{{ number_format((float) $transaction->weight_kg, 3, ',', '.') }}</td>
+                            <td>{{ rtrim(rtrim(number_format((float) $transaction->weight_kg, 3, ',', '.'), '0'), ',') }}</td>
                             <td>Rp{{ number_format((float) $transaction->unit_price, 0, ',', '.') }}</td>
                             <td>{{ number_format((float) $transaction->discount_percent, 2, ',', '.') }}%</td>
                             <td class="amount">Rp{{ number_format((float) $transaction->net_amount, 0, ',', '.') }}</td>
                             <td>{{ $transaction->notes ?: '—' }}</td>
                             <td>
                                 <div class="row-actions">
+                                    <a class="button button-small button-outline" href="{{ route('transactions.invoice', $transaction) }}">Nota</a>
                                     <a class="button button-small button-outline" href="{{ route('transactions.edit', $transaction) }}">Ubah</a>
                                     <form method="POST" action="{{ route('transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi barang keluar ini?">
                                         @csrf
@@ -92,3 +116,7 @@
         </section>
     @endif
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/invoice-selection.js') }}" defer></script>
+@endpush

@@ -14,6 +14,7 @@ Route::get('/', fn () => redirect()->route('dashboard'));
 Route::get('/dashboard', DashboardController::class)->name('dashboard');
 Route::get('/dashboard/ringkasan', [DashboardController::class, 'summary'])->name('dashboard.summary');
 Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+Route::get('/laporan/ekspor/excel', [ReportController::class, 'excel'])->name('reports.excel');
 Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');
 Route::get('/pusat-bantuan', [HelpController::class, 'index'])->name('help.index');
 
@@ -23,6 +24,8 @@ Route::resource('jenis-sampah', WasteTypeController::class)
     ->names('waste-types');
 Route::post('/jenis-sampah/{wasteType}/restore', [WasteTypeController::class, 'restore'])->name('waste-types.restore');
 Route::get('/jenis-sampah/{wasteType}/harga', [WasteTypePriceController::class, 'quote'])->name('waste-types.quote');
+Route::post('/transaksi/nota/terpilih', [WasteTransactionController::class, 'invoiceSelected'])->name('transactions.invoice.selected');
+Route::get('/transaksi/{wasteTransaction}/nota', [WasteTransactionController::class, 'invoice'])->name('transactions.invoice');
 Route::resource('transaksi', WasteTransactionController::class)
     ->parameters(['transaksi' => 'wasteTransaction'])
     ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])

@@ -67,6 +67,8 @@ class IncomingTransactionTest extends TestCase
         $this->get(route('incoming-transactions.index'))
             ->assertOk()
             ->assertSee('3 jenis')
+            ->assertSee('33 kg')
+            ->assertDontSee('33,000 kg')
             ->assertSee('92.150');
     }
 

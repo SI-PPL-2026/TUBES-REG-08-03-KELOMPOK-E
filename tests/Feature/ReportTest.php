@@ -34,7 +34,7 @@ class ReportTest extends TestCase
             ->assertSee('Kardus')
             ->assertSee('4.500')
             ->assertSee('2,5')
-            ->assertDontSee('Ekspor Excel')
+            ->assertSee('Unduh Excel')
             ->assertDontSee('Unduh PDF')
             ->assertDontSee('Rincian transaksi');
 
@@ -57,11 +57,44 @@ class ReportTest extends TestCase
         $this->assertSame(7500.0, $monthly->viewData('summary')['net_total']);
     }
 
-    public function test_pbi_19_and_pbi_20_exports_remain_unavailable(): void
+    public function test_excel_export_contains_the_required_outgoing_report_columns(): void
     {
-        $this->get('/laporan/ekspor/excel')->assertNotFound();
+        $type = WasteType::create(['name' => 'Kardus']);
+        $this->createTransaction($type, 'out', 55, 2500, 4, '2026-10-12');
+        $this->createTransaction($type, 'in', 10, 1000, 0, '2026-10-12');
+
+        $response = $this->get(route('reports.excel', [
+            'month' => '2026-10',
+            'waste_type_id' => $type->id,
+            'direction' => 'in',
+        ]))
+            ->assertOk()
+            ->assertDownload('laporan-rekap-2026-10.xlsx');
+
+        $content = $response->streamedContent();
+        $this->assertStringStartsWith("PK\x03\x04", $content);
+        foreach (['No', 'Tanggal', 'Nama Pembeli', 'Jenis Sampah', 'Berat (kg)', 'Harga Satuan (Rp)', 'Potongan (%)', 'Total Bersih (Rp)', 'Keterangan'] as $header) {
+            $this->assertStringContainsString($header, $content);
+        }
+        $this->assertStringContainsString('55', $content);
+        $this->assertStringContainsString('Pak Nono', $content);
+        $this->assertStringNotContainsString('Warga', $content);
+    }
+
+    public function test_pbi_20_invoice_route_is_available(): void
+    {
+        $type = WasteType::create(['name' => 'Kardus']);
+        $transaction = $this->createTransaction($type, 'out', 2, 1000, 0, '2026-10-12');
+
+        $this->get(route('transactions.invoice', $transaction))
+            ->assertOk()
+            ->assertSee('Nota Penjualan')
+            ->assertSee('Cetak nota');
+    }
+
+    public function test_pdf_export_remains_unavailable(): void
+    {
         $this->get('/laporan/ekspor/pdf')->assertNotFound();
-        $this->get('/transaksi/1/nota')->assertNotFound();
     }
 
     private function createTransaction(
@@ -71,11 +104,11 @@ class ReportTest extends TestCase
         float $price,
         float $discountPercent,
         string $date,
-    ): void {
+    ): WasteTransaction {
         $gross = round($weight * $price, 2);
         $discount = round($gross * $discountPercent / 100, 2);
 
-        WasteTransaction::create([
+        return WasteTransaction::create([
             'direction' => $direction,
             'batch_code' => (string) Str::uuid(),
             'buyer_name' => $direction === 'out' ? 'Pak Nono' : null,

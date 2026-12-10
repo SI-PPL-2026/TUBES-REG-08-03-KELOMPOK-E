@@ -38,21 +38,19 @@ class ReportFileBuilder
         }
 
         $transactionRows = [[
+            'No',
             'Tanggal',
-            'Arus',
-            'Nama pembeli/pemasok',
-            'Jenis barang',
+            'Nama Pembeli',
+            'Jenis Sampah',
             'Berat (kg)',
-            'Harga satuan (Rp)',
-            'Nilai kotor (Rp)',
+            'Harga Satuan (Rp)',
             'Potongan (%)',
-            'Total potongan (Rp)',
-            'Nilai bersih (Rp)',
+            'Total Bersih (Rp)',
             'Keterangan',
         ]];
 
-        foreach ($report['allTransactions'] as $transaction) {
-            $transactionRows[] = $this->transactionRow($transaction);
+        foreach ($report['allTransactions'] as $index => $transaction) {
+            $transactionRows[] = $this->transactionRow($transaction, $index + 1);
         }
 
         return $this->zipStored([
@@ -103,18 +101,16 @@ class ReportFileBuilder
         return $this->pdfDocument($pages);
     }
 
-    private function transactionRow(WasteTransaction $transaction): array
+    private function transactionRow(WasteTransaction $transaction, int $number): array
     {
         return [
+            $number,
             $transaction->transaction_date->format('Y-m-d'),
-            $transaction->direction === 'in' ? 'Masuk' : 'Keluar',
-            $transaction->direction === 'in' ? ($transaction->supplier_name ?? '') : ($transaction->buyer_name ?? ''),
+            $transaction->buyer_name ?? '',
             $transaction->waste_type_name,
             (float) $transaction->weight_kg,
             (float) $transaction->unit_price,
-            (float) $transaction->gross_amount,
             (float) $transaction->discount_percent,
-            (float) $transaction->discount_amount,
             (float) $transaction->net_amount,
             $transaction->notes ?? '',
         ];

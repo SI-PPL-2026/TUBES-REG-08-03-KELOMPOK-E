@@ -205,6 +205,124 @@ class WasteTransactionTest extends TestCase
         $this->assertSame(['Kardus tebal', 'Beling bening'], $transactions->pluck('notes')->all());
     }
 
+    public function test_selected_outgoing_rows_can_be_combined_into_one_invoice_for_same_buyer_and_date(): void
+    {
+        $cardboard = WasteType::create(['name' => 'Kardus']);
+        $glass = WasteType::create(['name' => 'Beling']);
+        $first = $this->createOutgoing($cardboard, [
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'weight_kg' => 2,
+            'unit_price' => 1000,
+            'discount_percent' => 5,
+        ]);
+        $second = $this->createOutgoing($glass, [
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'weight_kg' => 3,
+            'unit_price' => 2000,
+            'discount_percent' => 10,
+        ]);
+
+        $this->get(route('transactions.index'))
+            ->assertOk()
+            ->assertSee('transaction_ids[]', false)
+            ->assertSee('Gabungkan pilihan');
+
+        $this->post(route('transactions.invoice.selected'), [
+            'transaction_ids' => [$first->id, $second->id],
+        ])
+            ->assertOk()
+            ->assertSee('Nota Penjualan')
+            ->assertSee('Pak Nono')
+            ->assertSee('Kardus')
+            ->assertSee('Beling')
+            ->assertSee('Grand total')
+            ->assertSee('Rp7.300,00')
+            ->assertSee('Cetak nota');
+    }
+
+    public function test_selected_invoice_rejects_mixed_buyers_or_dates(): void
+    {
+        $type = WasteType::create(['name' => 'Kardus']);
+        $first = $this->createOutgoing($type, [
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+        ]);
+        $second = $this->createOutgoing($type, [
+            'buyer_name' => 'Bu Sari',
+            'transaction_date' => '2026-10-16',
+        ]);
+
+        $this->from(route('transactions.index'))
+            ->post(route('transactions.invoice.selected'), [
+                'transaction_ids' => [$first->id, $second->id],
+            ])
+            ->assertRedirect(route('transactions.index'))
+            ->assertSessionHasErrors('transaction_ids');
+    }
+
+    public function test_invoice_page_groups_the_saved_batch_and_prints_each_line(): void
+    {
+        $cardboard = WasteType::create(['name' => 'Kardus']);
+        $glass = WasteType::create(['name' => 'Beling']);
+        $first = $this->createOutgoing($cardboard, [
+            'batch_code' => 'INVOICE-BATCH',
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'weight_kg' => 2,
+            'unit_price' => 1000,
+            'discount_percent' => 5,
+            'notes' => 'Kardus tebal',
+        ]);
+        $second = $this->createOutgoing($glass, [
+            'batch_code' => 'INVOICE-BATCH',
+            'buyer_name' => 'Pak Nono',
+            'transaction_date' => '2026-10-15',
+            'weight_kg' => 3,
+            'unit_price' => 2000,
+            'discount_percent' => 10,
+            'notes' => 'Beling bersih',
+        ]);
+        $unrelated = $this->createOutgoing($cardboard, [
+            'batch_code' => 'INVOICE-BATCH',
+            'buyer_name' => 'Bu Sari',
+            'transaction_date' => '2026-10-16',
+        ]);
+
+        $this->get(route('transactions.invoice', $first))
+            ->assertOk()
+            ->assertSee('Pak Nono')
+            ->assertSee('Kardus tebal')
+            ->assertSee('Beling bersih')
+            ->assertSee('Rp7.300,00')
+            ->assertDontSee('Bu Sari')
+            ->assertSee('Cetak nota')
+            ->assertSee('window.print()', false);
+
+        $this->get(route('transactions.invoice', $unrelated))
+            ->assertOk()
+            ->assertSee('Bu Sari')
+            ->assertDontSee('Beling bersih');
+
+        $this->assertDatabaseHas('waste_transactions', ['id' => $second->id]);
+    }
+
+    public function test_outgoing_weights_display_without_unnecessary_trailing_zeros(): void
+    {
+        $type = WasteType::create(['name' => 'Kardus']);
+        $this->createOutgoing($type, [
+            'weight_kg' => 55,
+            'unit_price' => 1000,
+        ]);
+
+        $this->get(route('transactions.index'))
+            ->assertOk()
+            ->assertSee('<td>55</td>', false)
+            ->assertSee('55<small> kg', false)
+            ->assertDontSee('<td>55,000</td>', false);
+    }
+
     public function test_outgoing_history_lists_each_row_with_all_pbi_columns_newest_first(): void
     {
         $type = WasteType::create(['name' => 'Kardus']);

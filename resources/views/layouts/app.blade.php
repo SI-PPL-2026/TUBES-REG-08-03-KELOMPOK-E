@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Beranda') - Sistem Pengelolaan Barang</title>
+    <title>@yield('title', 'Beranda') - KSM Kedung Randu</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
     <div class="app-shell">
         <aside class="sidebar" id="sidebar">
             <a class="brand" href="{{ route('dashboard') }}">
-                <span><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></span>
+                <span><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></span>
             </a>
             <div class="nav-caption">RUANG KELOLA</div>
             <nav class="main-nav" aria-label="Navigasi utama">
@@ -56,31 +56,31 @@
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Dashboard</strong></div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
+                    <div class="dashboard-user"><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></div>
                 </header>
             @elseif (request()->routeIs('incoming-transactions.*'))
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Pencatatan Barang Masuk</strong></div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
+                    <div class="dashboard-user"><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></div>
                 </header>
             @elseif (request()->routeIs('transactions.*'))
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Pencatatan Barang Keluar</strong></div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
+                    <div class="dashboard-user"><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></div>
                 </header>
             @elseif (request()->routeIs('waste-types.*'))
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>Pengelolaan Data Barang</strong></div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
+                    <div class="dashboard-user"><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></div>
                 </header>
             @elseif (request()->routeIs('settings.*', 'help.*'))
                 <header class="topbar dashboard-topbar">
                     <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
                     <div class="dashboard-breadcrumb"><span>Ruang kelola</span><span aria-hidden="true">›</span><strong>{{ request()->routeIs('settings.*') ? 'Pengaturan' : 'Pusat bantuan' }}</strong></div>
-                    <div class="dashboard-user"><strong>Sistem Pengelolaan</strong><small>Barang dan transaksi</small></div>
+                    <div class="dashboard-user"><strong>KSM Kedung Randu</strong><small>Desa Kedungrandu, Kabupaten Banyumas</small></div>
                 </header>
             @else
                 <header class="topbar">
@@ -98,7 +98,7 @@
                 @endif
                 @yield('content')
             </section>
-            <footer class="page-footer">Sistem Pengelolaan Barang</footer>
+            <footer class="page-footer">KSM Kedung Randu</footer>
         </main>
     </div>
     <script src="{{ asset('js/app.js') }}" defer></script>

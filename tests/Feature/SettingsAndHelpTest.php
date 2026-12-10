@@ -17,6 +17,9 @@ class SettingsAndHelpTest extends TestCase
             ->assertSee('Bagaimana mencatat barang keluar jika stok kosong?')
             ->assertSee('Bagaimana mencatat beberapa item dalam satu nota?')
             ->assertSee('Grand total menjumlahkan seluruh subtotal nota.')
+            ->assertSee('Bagaimana menggabungkan transaksi menjadi satu nota?')
+            ->assertSee('Bagaimana mencetak nota penjualan?')
+            ->assertSee('Bagaimana mengunduh laporan Excel?')
             ->assertSee('Bagaimana mengoreksi transaksi barang keluar?')
             ->assertSee('Bagaimana memfilter laporan bulanan?')
             ->assertSee(route('waste-types.index'))
@@ -33,14 +36,15 @@ class SettingsAndHelpTest extends TestCase
             ->assertDontSee('Manajemen Pengguna');
     }
 
-    public function test_shared_layout_uses_generic_branding_and_exposes_active_features(): void
+    public function test_shared_layout_uses_ksm_branding_and_exposes_active_features(): void
     {
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('<title>Dashboard - Sistem Pengelolaan Barang</title>', false)
+            ->assertSee('<title>Dashboard - KSM Kedung Randu</title>', false)
+            ->assertSee('Desa Kedungrandu, Kabupaten Banyumas')
             ->assertDontSee('<span class="brand-mark" aria-hidden="true">SP</span>', false)
             ->assertSee('MHS TUP')
-            ->assertDontSee('KSM Kedung Randu')
+            ->assertSee('KSM Kedung Randu')
             ->assertDontSee('Administrator')
             ->assertSee(route('reports.index'))
             ->assertSee('Laporan dan rekapitulasi')

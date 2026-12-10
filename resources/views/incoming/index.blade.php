@@ -36,7 +36,7 @@
                                 <td class="primary-cell">TRX-{{ $transaction->transaction_date->format('Ymd') }}-{{ str_pad((string) $transaction->id, 3, '0', STR_PAD_LEFT) }}</td>
                                 <td>{{ $transaction->supplier_name ?: 'Tidak tercatat' }}</td>
                                 <td>{{ number_format($transaction->type_count, 0, ',', '.') }} jenis</td>
-                                <td>{{ number_format((float) $transaction->total_weight, 3, ',', '.') }} kg</td>
+                                <td>{{ rtrim(rtrim(number_format((float) $transaction->total_weight, 3, ',', '.'), '0'), ',') }} kg</td>
                                 <td class="amount">Rp{{ number_format((float) $transaction->total_net, 0, ',', '.') }}</td>
                                 <td>
                                     <div class="row-actions">
