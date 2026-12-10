@@ -35,6 +35,35 @@ Aktifkan ekstensi `pdo_mysql` pada `C:\xampp\php\php.ini` jika belum aktif. Sete
 
 Untuk memakai Apache, arahkan konfigurasi situs ke folder `public`, bukan ke akar project. Setelah menambahkan kolom atau tabel pada pembaruan berikutnya, jalankan `php artisan migrate`.
 
+## Menjalankan staging untuk pengujian
+
+Folder ini sudah disiapkan memakai `APP_ENV=staging` dan basis data SQLite khusus `database/staging.sqlite`. Data staging terpisah dari basis data MySQL lokal/produksi sehingga pengujian manual aman untuk dilakukan.
+
+1. Buat berkas basis data staging dan kunci aplikasi:
+
+   ```powershell
+   New-Item -ItemType File -Path database/staging.sqlite -Force
+   php artisan key:generate --force
+   ```
+
+2. Siapkan tabel dan data awal:
+
+   ```powershell
+   php artisan migrate --seed
+   ```
+
+3. Jalankan server staging pada port khusus:
+
+   ```powershell
+   php artisan serve --host=127.0.0.1 --port=8001
+   ```
+
+4. Buka `http://127.0.0.1:8001`.
+
+Untuk mengulang pengujian dari keadaan bersih, jalankan `php artisan migrate:fresh --seed`. Perintah ini hanya menghapus dan membuat ulang `database/staging.sqlite`, bukan basis data MySQL lokal atau produksi.
+
+Untuk menyiapkan folder lain, salin `.env.staging.example` menjadi `.env.staging`, lalu jalankan perintah Artisan dengan opsi `--env=staging`. Pastikan `DB_DATABASE=database/staging.sqlite` tetap menunjuk ke basis data staging.
+
 ## Cakupan aktif: Sprint 01 (PBI-01–PBI-13)
 
 - Beranda langsung terbuka tanpa login atau manajemen pengguna.

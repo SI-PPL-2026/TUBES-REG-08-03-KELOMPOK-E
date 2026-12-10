@@ -9,4 +9,7 @@
 /storage/framework/views/*
 /bootstrap/cache/*.php
 .env
+.env.staging
 .phpunit.cache
+/database/*.sqlite
+/database/*.sqlite-*
