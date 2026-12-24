@@ -35,6 +35,13 @@
                 <strong>Langkah kecil,<br> dampak besar.</strong>
                 <p>Terima kasih sudah memilah.</p>
             </div>
+            <form class="sidebar-session-actions" method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="sidebar-logout-button" type="submit">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M10 5H5v14h5"/><path d="M14 8l4 4-4 4M18 12H8"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </form>
             <nav class="sidebar-utility-nav" aria-label="Bantuan dan pengaturan">
                 <a class="sidebar-utility-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3.2 2.3-5 5.5-5s5 1.8 5.5 5"/><circle cx="17" cy="9" r="2.2"/><path d="M15.5 14c2.7.1 4.3 1.7 4.7 4"/></svg>
@@ -48,13 +55,6 @@
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.1 1.7c-1.2 1.2-1.8 1.3-1.8 3"/><path d="M12 17.2h.01"/></svg>
                     <span>Pusat bantuan</span>
                 </a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="sidebar-utility-link sidebar-logout" type="submit">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M10 5H5v14h5"/><path d="M14 8l4 4-4 4M18 12H8"/></svg>
-                        <span>Keluar</span>
-                    </button>
-                </form>
             </nav>
             <div class="sidebar-footer" aria-label="Kredit pengembang">
                 <span class="credit-mark" aria-hidden="true">MT</span>

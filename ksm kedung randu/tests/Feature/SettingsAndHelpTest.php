@@ -9,7 +9,7 @@ class SettingsAndHelpTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_help_center_is_available_without_login_and_covers_current_workflows(): void
+    public function test_help_center_is_available_to_authenticated_users_and_covers_current_workflows(): void
     {
         $this->get(route('help.index'))
             ->assertOk()
@@ -32,7 +32,8 @@ class SettingsAndHelpTest extends TestCase
             ->assertOk()
             ->assertSee('Informasi aplikasi')
             ->assertSee('Bahasa Indonesia')
-            ->assertSee('Tanpa login')
+            ->assertSee('Login diperlukan')
+            ->assertSee('Keluar')
             ->assertDontSee('Manajemen Pengguna');
     }
 

@@ -32,7 +32,7 @@
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
             </div>
             <label class="auth-check">
-                <input name="remember" type="checkbox" value="1"> Ingat saya
+                <input name="remember" type="checkbox" value="1"> Ingat saya di perangkat ini
             </label>
             <button class="button button-primary auth-submit" type="submit">Masuk</button>
         </form>

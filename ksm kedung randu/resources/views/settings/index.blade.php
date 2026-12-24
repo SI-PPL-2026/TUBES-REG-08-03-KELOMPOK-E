@@ -18,7 +18,7 @@
                 <div><dt>Nama aplikasi</dt><dd>KSM Kedung Randu</dd></div>
                 <div><dt>Bahasa</dt><dd>Bahasa Indonesia</dd></div>
                 <div><dt>Zona waktu</dt><dd>{{ config('app.timezone') }}</dd></div>
-                <div><dt>Akses</dt><dd>Tanpa login</dd></div>
+                <div><dt>Akses</dt><dd>Login diperlukan</dd></div>
             </dl>
         </section>
 
