@@ -1,6 +1,6 @@
 # Sistem Pengelolaan Barang
 
-Aplikasi Laravel untuk mengelola jenis barang, mencatat penimbangan keluar, dan mencatat barang masuk secara opsional. Halaman utama terbuka langsung tanpa login. Cakupan yang aktif dibatasi pada Sprint 01 (PBI-01 sampai PBI-13); data lama tetap dipertahankan.
+Aplikasi Laravel untuk mengelola jenis barang, mencatat penimbangan keluar, dan mencatat barang masuk secara opsional. Akses aplikasi dilindungi login admin dan tersedia manajemen pengguna. Cakupan yang aktif mencakup fitur pencatatan, laporan, dan pengelolaan akun.
 
 ## Kebutuhan
 
@@ -37,7 +37,7 @@ Untuk memakai Apache, arahkan konfigurasi situs ke folder `public`, bukan ke aka
 
 ## Cakupan aktif: Sprint 01 (PBI-01–PBI-13)
 
-- Beranda langsung terbuka tanpa login atau manajemen pengguna.
+- Aplikasi memerlukan login admin; akun admin dapat mengelola akun pengguna lain.
 - Daftar master jenis barang menampilkan nama, harga acuan per kg, dan potongan default. Jenis baru harus memiliki nama unik; jenis dapat diubah atau diarsipkan dengan konfirmasi tanpa mengubah riwayat transaksi.
 - Harga acuan dan potongan dikelola bersama jenis barang. Nilai transaksi yang sudah tersimpan tetap menjadi snapshot dan tidak berubah saat master diperbarui.
 - Satu transaksi barang keluar mencatat tanggal, nama pembeli/pengepul, satu jenis barang, berat, harga satuan, potongan, dan keterangan. Berat wajib lebih dari 0 kg.
@@ -46,7 +46,7 @@ Untuk memakai Apache, arahkan konfigurasi situs ke folder `public`, bukan ke aka
 - Riwayat barang keluar menampilkan setiap transaksi dengan kolom tanggal, pembeli, jenis barang, berat, harga satuan, potongan, total bersih, dan keterangan; urutan terbaru lebih dahulu. Transaksi dapat diedit atau dihapus setelah konfirmasi.
 - Pencatatan barang masuk tersedia secara opsional. Barang keluar tetap dapat disimpan saat stok masuk 0 kg atau lebih kecil daripada berat keluar.
 - Tidak ada transaksi contoh yang ditambahkan. Formulir baru dimulai dengan nilai 0.
-- Pengaturan umum dan pusat bantuan tetap tersedia; tidak ada pengelolaan akun.
+- Pengaturan umum dan pusat bantuan tetap tersedia.
 
 Fitur Sprint 02 (PBI-14–PBI-20), termasuk nota multi-item, dashboard rekapitulasi, laporan, dan ekspor, belum diaktifkan. Data transaksi berkelompok yang mungkin sudah tersimpan tidak dihapus; riwayat keluar ditampilkan sebagai baris transaksi individual.
 
