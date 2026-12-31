@@ -60,7 +60,7 @@ class ReportTest extends TestCase
     public function test_excel_export_contains_the_required_outgoing_report_columns(): void
     {
         $type = WasteType::create(['name' => 'Kardus']);
-        $this->createTransaction($type, 'out', 55, 2500, 4, '2026-10-12');
+        $this->createTransaction($type, 'out', 55, 2500, 4, '2026-10-12', 'Kardus tebal');
         $this->createTransaction($type, 'in', 10, 1000, 0, '2026-10-12');
 
         $response = $this->get(route('reports.excel', [
@@ -73,9 +73,11 @@ class ReportTest extends TestCase
 
         $content = $response->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $content);
+        $this->assertStringContainsString('KSM Kedung randu', $content);
         foreach (['No', 'Tanggal', 'Nama Pembeli', 'Jenis Sampah', 'Berat (kg)', 'Harga Satuan (Rp)', 'Potongan (%)', 'Total Bersih (Rp)', 'Keterangan'] as $header) {
             $this->assertStringContainsString($header, $content);
         }
+        $this->assertSame(2, substr_count($content, 'Kardus tebal'));
         $this->assertStringContainsString('55', $content);
         $this->assertStringContainsString('Pak Nono', $content);
         $this->assertStringNotContainsString('Warga', $content);
@@ -104,6 +106,7 @@ class ReportTest extends TestCase
         float $price,
         float $discountPercent,
         string $date,
+        ?string $notes = null,
     ): WasteTransaction {
         $gross = round($weight * $price, 2);
         $discount = round($gross * $discountPercent / 100, 2);
@@ -122,6 +125,7 @@ class ReportTest extends TestCase
             'discount_amount' => $discount,
             'net_amount' => round($gross - $discount, 2),
             'transaction_date' => $date,
+            'notes' => $notes,
         ]);
     }
 }

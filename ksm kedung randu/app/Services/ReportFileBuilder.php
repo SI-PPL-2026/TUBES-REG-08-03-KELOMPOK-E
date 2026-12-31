@@ -10,9 +10,11 @@ class ReportFileBuilder
     public function excel(array $report): string
     {
         $recapHeaders = $report['filters']['grouping'] === 'daily'
-            ? ['Tanggal', 'Transaksi', 'Berat (kg)', 'Nilai kotor (Rp)', 'Potongan (Rp)', 'Nilai bersih (Rp)']
-            : ['Jenis barang', 'Transaksi', 'Berat (kg)', 'Nilai kotor (Rp)', 'Potongan (Rp)', 'Nilai bersih (Rp)'];
+            ? ['Tanggal', 'Transaksi', 'Berat (kg)', 'Nilai kotor (Rp)', 'Potongan (Rp)', 'Nilai bersih (Rp)', 'Keterangan']
+            : ['Jenis barang', 'Transaksi', 'Berat (kg)', 'Nilai kotor (Rp)', 'Potongan (Rp)', 'Nilai bersih (Rp)', 'Keterangan'];
+        $recapNotes = $this->recapNotes($report);
         $recapRows = [
+            ['KSM Kedung randu'],
             ['Laporan dan Rekapitulasi'],
             ['Periode laporan', $report['monthLabel']],
             ['Jenis barang', $report['selectedType']?->name ?? 'Semua jenis barang'],
@@ -34,6 +36,9 @@ class ReportFileBuilder
                 $row['gross_total'],
                 $row['discount_total'],
                 $row['net_total'],
+                $recapNotes[$report['filters']['grouping'] === 'daily'
+                    ? $row['period']
+                    : $row['name']] ?? '',
             ];
         }
 
@@ -61,6 +66,27 @@ class ReportFileBuilder
             'xl/worksheets/sheet1.xml' => $this->worksheetXml($recapRows),
             'xl/worksheets/sheet2.xml' => $this->worksheetXml($transactionRows),
         ]);
+    }
+
+    private function recapNotes(array $report): array
+    {
+        $notes = [];
+
+        foreach ($report['allTransactions'] as $transaction) {
+            $key = $report['filters']['grouping'] === 'daily'
+                ? $transaction->transaction_date->toDateString()
+                : $transaction->waste_type_name;
+
+            if ($transaction->notes) {
+                $notes[$key][] = $transaction->notes;
+            }
+        }
+
+        foreach ($notes as $key => $values) {
+            $notes[$key] = implode('; ', array_unique($values));
+        }
+
+        return $notes;
     }
 
     public function pdf(array $report): string
