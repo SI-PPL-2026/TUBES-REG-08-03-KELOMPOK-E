@@ -1,8 +1,8 @@
 FROM php:8.2-cli
 
 RUN apt-get update \
-    && apt-get install -y git unzip libpng-dev libzip-dev libonig-dev \
-    && docker-php-ext-install pdo_mysql mbstring zip \
+    && apt-get install -y git unzip libpng-dev libzip-dev libonig-dev libpq-dev \
+    && docker-php-ext-install pdo_mysql pdo_pgsql mbstring zip \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
